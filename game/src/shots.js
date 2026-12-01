@@ -4,7 +4,7 @@
 // frame is alive (flames flicker, wolves move) yet identical on every load.
 import { STEP, WORLD } from './config.js';
 import { NODE_MUSHROOM, createWorld, updateWorld, addDustPuff, addEmber, addParticles, addPopup } from './world.js';
-import { updateCreatures, createWolf, createAlphaWolf, createRabbit } from './creatures.js';
+import { updateCreatures, createWolf, createAlphaWolf, createBoar, createRabbit } from './creatures.js';
 import { updateWeather } from './weather.js';
 import { SCREEN_OVER, SCREEN_PLAY, SCREEN_WIN } from './hud.js';
 
@@ -20,17 +20,23 @@ function stockInventory(state) {
   inventory.cookedMeat = 3;
   inventory.rawFish = 2;
   inventory.cookedFish = 2;
+  inventory.driedMeat = 2;
+  inventory.bandage = 2;
   inventory.hasTorch = true;
   inventory.hasAxe = true;
   inventory.hasSpear = true;
+  inventory.hasLantern = true;
+  inventory.hasRod = true;
 }
 
-/** Build a campfire and a short wall beside the player, as a settled camp looks. */
+/** Build a campfire, walls, a spike trap and a drying rack beside the player. */
 function buildCamp(state) {
   const player = state.player;
   state.structures.push({ kind: 'campfire', x: player.x + 40, y: player.y + 30, hp: 999, flame: 2.5 });
   state.structures.push({ kind: 'wall', x: player.x - 60, y: player.y + 44, hp: 60, flame: 0 });
   state.structures.push({ kind: 'wall', x: player.x - 14, y: player.y + 52, hp: 60, flame: 0 });
+  state.structures.push({ kind: 'trap', x: player.x + 108, y: player.y + 62, hp: 3, flame: 0, cooldown: 0 });
+  state.structures.push({ kind: 'rack', x: player.x - 104, y: player.y - 48, hp: 999, flame: 0, dryTimer: 0 });
 }
 
 /** Step the world without player input, so staged scenes breathe. */
@@ -45,13 +51,16 @@ function settle(state, seconds) {
 
 /**
  * Set up the named scene and return the state plus the screen to draw.
- * start: a settled camp in late afternoon, a wolf watching from the trees.
+ * start: a settled camp in late afternoon, wolves at the tree line and a boar
+ * pawing the ground for a charge — all three threats on the cover.
  * play: gathering at dusk in the rain — the weather trade-off on screen.
- * night: deep night, wolves circling the campfire light.
- * end: the victory screen after five dawns.
+ * night: deep night on day seven, wolves and the Alpha at the campfire light.
+ * end: the victory screen after seven dawns.
  */
 export function stageShot(name, random) {
   const state = createWorld(random);
+  // Only staged boars appear in shots: a wandering one could charge mid-settle.
+  state.creatures = state.creatures.filter((c) => c.kind !== 'boar');
   const player = state.player;
   player.x = WORLD.width / 2;
   player.y = WORLD.height / 2;
@@ -76,6 +85,14 @@ export function stageShot(name, random) {
     rabbit.dirX = 1;
     rabbit.dirY = 0.4;
     state.creatures.push(rabbit);
+    const boar = createBoar(random, state);
+    boar.x = player.x + 235;
+    boar.y = player.y + 175;
+    boar.anchorX = boar.x;
+    boar.anchorY = boar.y;
+    boar.mode = 'root';
+    boar.modeTimer = 9;
+    state.creatures.push(boar);
     const shrooms = state.nodes.filter((n) => n.kind === NODE_MUSHROOM);
     if (shrooms[0]) { shrooms[0].x = player.x + 125; shrooms[0].y = player.y + 95; shrooms[0].caps = 2; }
     if (shrooms[1]) { shrooms[1].x = player.x - 105; shrooms[1].y = player.y + 130; shrooms[1].caps = 2; }
@@ -91,7 +108,7 @@ export function stageShot(name, random) {
   if (name === 'night') {
     // The final night: wolves at the light's edge and the Alpha pressing closer.
     state.clock.time = 0.78;
-    state.clock.day = 5;
+    state.clock.day = 7;
     stockInventory(state);
     buildCamp(state);
     player.health = 82;
@@ -114,12 +131,12 @@ export function stageShot(name, random) {
     return { state, screen: SCREEN_PLAY };
   }
   if (name === 'end') {
-    state.clock.day = 5;
+    state.clock.day = 7;
     state.clock.time = 0.1;
     state.won = true;
-    state.gathered = 148;
-    state.wolvesSlain = 6;
-    state.score = 5 * 100 + 148 + 6 * 40 + 50;
+    state.gathered = 212;
+    state.wolvesSlain = 9;
+    state.score = 7 * 100 + 212 + 9 * 40 + 150 + 60;
     stockInventory(state);
     buildCamp(state);
     settle(state, 1);
@@ -140,6 +157,17 @@ export function stageShot(name, random) {
   secondWolf.x = player.x + 290;
   secondWolf.y = player.y + 165;
   state.creatures.push(secondWolf);
+  // The boar, pawing the ground for a charge at the camp's edge — held in its
+  // telegraph so the cover shows the third threat mid-threat, not mid-hit.
+  const boar = createBoar(random, state);
+  boar.x = player.x + 172;
+  boar.y = player.y + 112;
+  boar.anchorX = boar.x;
+  boar.anchorY = boar.y;
+  boar.mode = 'telegraph';
+  boar.modeTimer = 4;
+  boar.facing = -1;
+  state.creatures.push(boar);
   const shroom = state.nodes.find((n) => n.kind === NODE_MUSHROOM);
   if (shroom) { shroom.x = player.x - 150; shroom.y = player.y - 70; shroom.caps = 2; }
   const rabbit = createRabbit(random, state);

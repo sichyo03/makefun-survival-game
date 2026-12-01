@@ -17,8 +17,8 @@ export const DAY_LENGTH = 200;
 /** Fractions of the cycle: dawn, day, dusk, night. */
 export const PHASES = { dawnEnd: 0.06, dayEnd: 0.52, duskEnd: 0.64 };
 
-/** Survive this many dawns to win. */
-export const DAYS_TO_SURVIVE = 5;
+/** Survive this many dawns to win: seven nights, each harder than the last. */
+export const DAYS_TO_SURVIVE = 7;
 
 export const PLAYER = {
   radius: 14,
@@ -63,11 +63,31 @@ export const RABBIT = {
   wanderRange: 140,
 };
 
-/** How many trees, rocks, bushes, mushrooms, pond fish and rabbits a fresh forest holds. */
-export const FOREST = { trees: 110, rocks: 46, bushes: 34, mushrooms: 22, fish: 7, rabbits: 9 };
+/**
+ * The boar: a heavy daytime threat that roots around the berry bushes and the pond
+ * shore. Get close and it paws the ground, then charges in a straight line — the
+ * day is no longer safe just because the wolves are gone. At night it sleeps.
+ */
+export const BOAR = {
+  radius: 16,
+  wanderSpeed: 55,
+  chargeSpeed: 268,
+  health: 48,
+  chargeDamage: 12,
+  sightRange: 260,
+  telegraphTime: 0.65,
+  chargeTime: 0.8,
+  recoverTime: 1.3,
+};
 
-/** Light radii, in pixels: the campfire's safe circle, a carried torch, the player's own glow. */
-export const LIGHT = { campfire: 190, torch: 130, player: 60 };
+/** A spike trap: snaps shut on wolves, the Alpha and boars, then needs rebuilding. */
+export const TRAP = { damage: 26, uses: 3, triggerRange: 27, cooldown: 1.1 };
+
+/** How many trees, rocks, bushes, mushrooms, pond fish, rabbits and boars a fresh forest holds. */
+export const FOREST = { trees: 110, rocks: 46, bushes: 34, mushrooms: 22, fish: 7, rabbits: 9, boars: 4 };
+
+/** Light radii, in pixels: the campfire's safe circle, a carried torch or lantern, the player's own glow. */
+export const LIGHT = { campfire: 190, torch: 130, lantern: 205, player: 60 };
 
 /** Rain: hunger drains faster and feet drag, but berries and mushrooms regrow twice as fast. */
 export const RAIN = { hungerMultiplier: 1.35, speedMultiplier: 0.84, regrowMultiplier: 2 };
@@ -76,9 +96,10 @@ export const RAIN = { hungerMultiplier: 1.35, speedMultiplier: 0.84, regrowMulti
 export const FOOD = {
   berry: { hunger: 16, health: 0 },
   mushroom: { hunger: 22, health: 2 },
+  driedMeat: { hunger: 30, health: 3 },
   cookedFish: { hunger: 34, health: 4 },
   cookedMeat: { hunger: 48, health: 6 },
 };
 
 /** Score for the end screens. */
-export const SCORE = { perDay: 100, perGather: 1, perWolf: 40, perAlpha: 150, perCraft: 10 };
+export const SCORE = { perDay: 100, perGather: 1, perWolf: 40, perAlpha: 150, perBoar: 60, perCraft: 10 };

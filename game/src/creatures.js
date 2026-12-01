@@ -1,11 +1,14 @@
-// Creatures: rabbits by day (gentle prey that hops away from you) and wolves by night
-// (the threat). Wolves hunt the player, but campfire light holds them at its edge —
-// they circle, slow and wary, and only lunge when you stray from the fire. That one
-// rule is what the whole day of gathering is for. On the final night the Alpha comes:
-// a huge wolf the fire alone will not hold, answered by walls and a spear.
-import { ALPHA, DAYS_TO_SURVIVE, LIGHT, RABBIT, WOLF, WORLD } from './config.js';
-import { collideWithWorld, inPond } from './world.js';
-import { hurtPlayer } from './player.js';
+// Creatures: rabbits by day (gentle prey that hops away from you), boars by day
+// (a heavy threat that paws the ground and charges anyone who crowds its bushes),
+// and wolves by night. Wolves hunt the player, but campfire light holds them at
+// its edge — they circle, slow and wary, and only lunge when you stray from the
+// fire. That one rule is what the whole day of gathering is for. On the final
+// night the Alpha comes: a huge wolf the fire alone will not hold, answered by
+// walls and a spear. Spike traps snap at any of the three threats.
+import { ALPHA, BOAR, DAYS_TO_SURVIVE, LIGHT, RABBIT, TRAP, WOLF, WORLD } from './config.js';
+import { addParticles, addPopup, collideWithWorld, inPond } from './world.js';
+import { hurtPlayer, killCreature } from './player.js';
+import { darknessAt } from './daynight.js';
 import { randomRange } from './random.js';
 
 /** A rabbit at a random meadow spot, with its own hop rhythm. */
@@ -52,6 +55,33 @@ export function createAlphaWolf(random, state) {
   };
 }
 
+/** A boar rooting near a berry bush or the pond shore, ready to defend its patch. */
+export function createBoar(random, state) {
+  const bushes = state.nodes.filter((n) => n.kind === 'bush');
+  const anchor = bushes.length > 0
+    ? bushes[Math.floor(random() * bushes.length)]
+    : { x: state.pond.x, y: state.pond.y - state.pond.ry - 60 };
+  let x = anchor.x + randomRange(random, -60, 60);
+  let y = anchor.y + randomRange(random, -60, 60);
+  for (let tries = 0; tries < 20 && inPond(state, x, y); tries += 1) {
+    x = anchor.x + randomRange(random, -90, 90);
+    y = anchor.y + randomRange(random, -90, 90);
+  }
+  return {
+    kind: 'boar', x, y, hp: BOAR.health, maxHp: BOAR.health,
+    anchorX: anchor.x, anchorY: anchor.y,
+    mode: 'root', modeTimer: randomRange(random, 1, 3),
+    dirX: 1, dirY: 0, chargeX: 0, chargeY: 0,
+    hurtFlash: 0, knockX: 0, knockY: 0, facing: 1,
+  };
+}
+
+/** Top the forest's boars back up at dawn: the day threat never fully leaves. */
+export function ensureBoars(state, count) {
+  const alive = state.creatures.filter((c) => c.kind === 'boar').length;
+  for (let i = alive; i < count; i += 1) state.creatures.push(createBoar(state.random, state));
+}
+
 /** How many wolves tonight brings: more as the days pass. */
 export function wolvesForNight(day) {
   return 1 + day;
@@ -73,10 +103,10 @@ export function lightAtPoint(state, x, y) {
   return light;
 }
 
-/** Advance every creature one step: rabbits wander and flee, wolves hunt. */
+/** Advance every creature one step: rabbits wander and flee, boars charge, wolves hunt. */
 export function updateCreatures(state, dt) {
   const player = state.player;
-  for (const creature of state.creatures) {
+  for (const creature of [...state.creatures]) {
     if (creature.hurtFlash > 0) creature.hurtFlash -= dt;
     if (creature.knockX || creature.knockY) {
       creature.x += creature.knockX * dt * 6;
@@ -87,12 +117,47 @@ export function updateCreatures(state, dt) {
       if (Math.abs(creature.knockY) < 1) creature.knockY = 0;
     }
     if (creature.kind === 'rabbit') updateRabbit(state, creature, dt);
+    else if (creature.kind === 'boar') updateBoar(state, creature, dt);
     else updateWolf(state, creature, dt);
     const radius = creature.kind === 'alpha' ? ALPHA.radius
-      : creature.kind === 'wolf' ? WOLF.radius : RABBIT.radius;
+      : creature.kind === 'wolf' ? WOLF.radius
+        : creature.kind === 'boar' ? BOAR.radius : RABBIT.radius;
     collideWithWorld(state, creature, radius);
+    if (creature.kind === 'wolf' || creature.kind === 'alpha' || creature.kind === 'boar') {
+      springTraps(state, creature);
+    }
   }
   void player;
+}
+
+/**
+ * A spike trap snaps shut on the first threat that steps on it: fixed damage,
+ * a hard knockback, and one of its uses spent. The trap is the answer that
+ * works while you are busy elsewhere — wood and stone traded for safety.
+ */
+export function springTraps(state, creature) {
+  for (const trap of state.structures) {
+    if (trap.kind !== 'trap' || trap.cooldown > 0) continue;
+    const dist = Math.hypot(creature.x - trap.x, creature.y - trap.y);
+    if (dist > TRAP.triggerRange) continue;
+    trap.cooldown = TRAP.cooldown;
+    trap.hp -= 1;
+    creature.hp -= TRAP.damage;
+    creature.hurtFlash = 0.3;
+    const dx = creature.x - trap.x;
+    const dy = creature.y - trap.y;
+    const len = Math.max(1, Math.hypot(dx, dy));
+    creature.knockX = (dx / len) * 60;
+    creature.knockY = (dy / len) * 60;
+    addParticles(state, trap.x, trap.y, 10, '#c9a06a', 110);
+    addPopup(state, trap.x, trap.y - 26, 'Trap sprung!', '#ffd98a');
+    if (creature.hp <= 0) killCreature(state, creature);
+    if (trap.hp <= 0) {
+      state.structures = state.structures.filter((s) => s !== trap);
+      addPopup(state, trap.x, trap.y - 44, 'Trap broken', '#ff8a7a');
+    }
+    break;
+  }
 }
 
 /** A rabbit hops in short bursts, and bolts directly away from a close player. */
@@ -116,6 +181,76 @@ export function updateRabbit(state, rabbit, dt) {
     rabbit.x += rabbit.dirX * RABBIT.speed * dt;
     rabbit.y += rabbit.dirY * RABBIT.speed * dt;
     if (rabbit.dirX !== 0) rabbit.facing = rabbit.dirX > 0 ? 1 : -1;
+  }
+}
+
+/**
+ * A boar roots around its anchor bush by day. Crowd it and it paws the ground —
+ * the telegraph — then charges in a straight line at locked direction, fast
+ * enough that sidestepping matters. After the charge it needs a moment to
+ * recover. At night it sleeps where it stands; the wolves own the dark.
+ */
+export function updateBoar(state, boar, dt) {
+  const player = state.player;
+  const dx = player.x - boar.x;
+  const dy = player.y - boar.y;
+  const dist = Math.max(1, Math.hypot(dx, dy));
+  const asleep = darknessAt(state.clock.time) >= 0.55;
+  boar.modeTimer -= dt;
+  if (asleep) {
+    boar.mode = 'sleep';
+    return;
+  }
+  if (boar.mode === 'sleep') boar.mode = 'root';
+  if (boar.mode === 'root') {
+    if (boar.modeTimer <= 0) {
+      const angle = state.random() * Math.PI * 2;
+      boar.dirX = Math.cos(angle);
+      boar.dirY = Math.sin(angle);
+      boar.modeTimer = randomRange(state.random, 1.2, 3);
+    }
+    // Drift back toward the anchor bush so the patch stays defended.
+    const toAnchor = Math.hypot(boar.anchorX - boar.x, boar.anchorY - boar.y);
+    if (toAnchor > 170) {
+      boar.dirX = (boar.anchorX - boar.x) / toAnchor;
+      boar.dirY = (boar.anchorY - boar.y) / toAnchor;
+    }
+    boar.x += boar.dirX * BOAR.wanderSpeed * dt;
+    boar.y += boar.dirY * BOAR.wanderSpeed * dt;
+    if (boar.dirX !== 0) boar.facing = boar.dirX > 0 ? 1 : -1;
+    if (dist < BOAR.sightRange) {
+      boar.mode = 'telegraph';
+      boar.modeTimer = BOAR.telegraphTime;
+    }
+  } else if (boar.mode === 'telegraph') {
+    boar.facing = dx > 0 ? 1 : -1;
+    if (state.random() < 0.35) {
+      addParticles(state, boar.x + boar.facing * 14, boar.y + 8, 1, '#c9b18a', 40);
+    }
+    if (boar.modeTimer <= 0) {
+      boar.mode = 'charge';
+      boar.modeTimer = BOAR.chargeTime;
+      boar.chargeX = dx / dist;
+      boar.chargeY = dy / dist;
+    }
+  } else if (boar.mode === 'charge') {
+    boar.x += boar.chargeX * BOAR.chargeSpeed * dt;
+    boar.y += boar.chargeY * BOAR.chargeSpeed * dt;
+    if (boar.chargeX !== 0) boar.facing = boar.chargeX > 0 ? 1 : -1;
+    if (state.random() < 0.5) addParticles(state, boar.x, boar.y + 10, 1, '#c9b18a', 30);
+    if (dist < BOAR.radius + 16) {
+      hurtPlayer(state, BOAR.chargeDamage, boar.x, boar.y);
+      boar.mode = 'recover';
+      boar.modeTimer = BOAR.recoverTime;
+    } else if (boar.modeTimer <= 0) {
+      boar.mode = 'recover';
+      boar.modeTimer = BOAR.recoverTime;
+    }
+  } else if (boar.mode === 'recover') {
+    if (boar.modeTimer <= 0) {
+      boar.mode = 'root';
+      boar.modeTimer = randomRange(state.random, 0.8, 2);
+    }
   }
 }
 

@@ -7,7 +7,7 @@ import { FOREST, RAIN, WORLD } from './config.js';
 import { createClock } from './daynight.js';
 import { createWeather } from './weather.js';
 import { createInventory } from './crafting.js';
-import { createRabbit } from './creatures.js';
+import { createBoar, createRabbit } from './creatures.js';
 import { randomChance, randomInt, randomRange } from './random.js';
 
 export const NODE_TREE = 'tree';
@@ -61,6 +61,9 @@ export function createWorld(random) {
   generateForest(state);
   for (let i = 0; i < FOREST.rabbits; i += 1) {
     state.creatures.push(createRabbit(random, state));
+  }
+  for (let i = 0; i < FOREST.boars; i += 1) {
+    state.creatures.push(createBoar(random, state));
   }
   return state;
 }
@@ -143,6 +146,7 @@ export function collideWithWorld(state, body, radius) {
     body.y = pond.y + Math.sin(angle) * (pond.ry + radius * 0.4);
   }
   for (const structure of state.structures) {
+    if (structure.kind === 'trap') continue; // traps are stepped on, not walked around
     const reach = structure.kind === 'wall' ? 26 : 16;
     const dx = body.x - structure.x;
     const dy = body.y - structure.y;
@@ -241,7 +245,7 @@ export function updateWorld(state, dt) {
     }
     if (node.kind === NODE_FISH && node.fish < 1) {
       node.regrow += dt;
-      if (node.regrow > 20) {
+      if (node.regrow > (state.player.inventory.hasRod ? 12 : 20)) {
         node.regrow = 0;
         node.fish += 1;
       }
@@ -252,6 +256,27 @@ export function updateWorld(state, dt) {
       structure.flame += dt * 7;
       if (randomChance(state.random, 0.45)) {
         addEmber(state, structure.x, structure.y - 8);
+      }
+    }
+    if (structure.kind === 'trap' && structure.cooldown > 0) {
+      structure.cooldown = Math.max(0, structure.cooldown - dt);
+    }
+    if (structure.kind === 'rack') {
+      // The drying rack preserves raw meat while you stay near it: slower than
+      // cooking and a smaller meal, but it needs no fire and never spoils.
+      const player = state.player;
+      const near = Math.hypot(structure.x - player.x, structure.y - player.y) < 95;
+      if (near && player.inventory.rawMeat > 0) {
+        structure.dryTimer += dt;
+        if (structure.dryTimer >= 6) {
+          structure.dryTimer = 0;
+          player.inventory.rawMeat -= 1;
+          player.inventory.driedMeat += 1;
+          addPopup(state, structure.x, structure.y - 30, 'Meat dried', '#e8c898');
+          addParticles(state, structure.x, structure.y - 10, 4, '#e8c898', 40);
+        }
+      } else {
+        structure.dryTimer = 0;
       }
     }
   }

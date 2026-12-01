@@ -261,6 +261,60 @@ function iconSpear(ctx, x, y) {
   ctx.closePath();
   ctx.fill();
 }
+function iconDriedMeat(ctx, x, y) {
+  ctx.fillStyle = '#a86a4a';
+  ctx.beginPath();
+  ctx.ellipse(x, y, 9, 5, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(70,40,20,0.7)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(x - 5, y - 3);
+  ctx.lineTo(x - 4, y + 3);
+  ctx.moveTo(x, y - 4);
+  ctx.lineTo(x + 1, y + 3);
+  ctx.moveTo(x + 5, y - 3);
+  ctx.lineTo(x + 6, y + 2);
+  ctx.stroke();
+}
+function iconBandage(ctx, x, y) {
+  ctx.fillStyle = '#f3e5c3';
+  ctx.fillRect(x - 9, y - 4, 18, 8);
+  ctx.fillStyle = '#d64541';
+  ctx.fillRect(x - 1.5, y - 3, 3, 6);
+  ctx.fillRect(x - 3, y - 1.5, 6, 3);
+}
+function iconLantern(ctx, x, y) {
+  ctx.fillStyle = '#ffd98a';
+  ctx.fillRect(x - 4, y - 6, 8, 11);
+  ctx.strokeStyle = '#3a2c18';
+  ctx.lineWidth = 1.8;
+  ctx.strokeRect(x - 4, y - 6, 8, 11);
+  ctx.beginPath();
+  ctx.arc(x, y - 8, 3.4, Math.PI, 0);
+  ctx.stroke();
+  ctx.fillStyle = '#3a2c18';
+  ctx.fillRect(x - 5, y - 8, 10, 2.5);
+  ctx.fillRect(x - 5, y + 5, 10, 2.5);
+}
+function iconRod(ctx, x, y) {
+  ctx.strokeStyle = '#8a6134';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(x - 9, y + 8);
+  ctx.lineTo(x + 8, y - 9);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(240,240,230,0.8)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(x + 8, y - 9);
+  ctx.quadraticCurveTo(x + 11, y - 2, x + 9, y + 5);
+  ctx.stroke();
+  ctx.fillStyle = '#d64541';
+  ctx.beginPath();
+  ctx.arc(x + 9, y + 5, 1.8, 0, Math.PI * 2);
+  ctx.fill();
+}
 
 /** The inventory strip along the bottom-left: everything gathered, with counts. */
 export function drawInventory(ctx, state) {
@@ -275,9 +329,13 @@ export function drawInventory(ctx, state) {
     { icon: iconMushroom, count: inventory.mushroom, owned: false },
     { icon: iconRawFish, count: inventory.rawFish, owned: false },
     { icon: iconCookedFish, count: inventory.cookedFish, owned: false },
+    { icon: iconDriedMeat, count: inventory.driedMeat, owned: false },
+    { icon: iconBandage, count: inventory.bandage, owned: false },
     { icon: iconTorch, count: inventory.hasTorch ? 1 : 0, owned: inventory.hasTorch },
     { icon: iconAxe, count: inventory.hasAxe ? 1 : 0, owned: inventory.hasAxe },
     { icon: iconSpear, count: inventory.hasSpear ? 1 : 0, owned: inventory.hasSpear },
+    { icon: iconLantern, count: inventory.hasLantern ? 1 : 0, owned: inventory.hasLantern },
+    { icon: iconRod, count: inventory.hasRod ? 1 : 0, owned: inventory.hasRod },
   ];
   const startX = 14;
   const startY = VIEW.height - 66;
@@ -287,7 +345,7 @@ export function drawInventory(ctx, state) {
   });
   ctx.fillStyle = 'rgba(243,229,195,0.9)';
   ctx.font = '12px Georgia, serif';
-  ctx.fillText('1 berry · 2 meat · 0 fish · 9 mushroom · 3 cook at fire', startX, startY - 14);
+  ctx.fillText('1 berry · 2 meat · 0 fish · 9 mushroom · C dried · B bandage · 3 cook at fire', startX, startY - 14);
 }
 
 /** The crafting panel, bottom-right: each recipe with its key, cost and state. */
@@ -343,6 +401,13 @@ export function drawMinimap(ctx, state) {
     ctx.arc(x + 5 + creature.x * sx, y + 5 + creature.y * sy, 3, 0, Math.PI * 2);
     ctx.fill();
   }
+  ctx.fillStyle = '#e89b3c';
+  for (const creature of state.creatures) {
+    if (creature.kind !== 'boar') continue;
+    ctx.beginPath();
+    ctx.arc(x + 5 + creature.x * sx, y + 5 + creature.y * sy, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.fillStyle = '#ff2e1f';
   for (const creature of state.creatures) {
     if (creature.kind !== 'alpha') continue;
@@ -389,14 +454,14 @@ export function drawTitleScreen(ctx, state, best) {
   ctx.fillText('EMBERWILD', cx, 210);
   ctx.fillStyle = PARCHMENT;
   ctx.font = '18px Georgia, serif';
-  ctx.fillText('Gather by day. Build a fire. Survive five nights of wolves.', cx, 248);
+  ctx.fillText('Gather by day. Build a fire. Survive seven nights of wolves and boars.', cx, 248);
   ctx.font = '15px Georgia, serif';
   const lines = [
     'WASD or arrows — move        E or click — gather and fight',
     'Chop trees, mine rocks, pick berries and mushrooms, hunt rabbits, fish the pond.',
-    'Craft [4] campfire [5] wall [6] torch [7] axe [8] spear.',
-    'Eat berries [1], cooked meat [2], mushrooms [9], cooked fish [0]; cook at a fire [3].',
-    'Wolves hunt at night — firelight holds them back. The fifth night brings the Alpha.',
+    'Craft [4] campfire [5] wall [6] torch [7] axe [8] spear [Q] trap [F] lantern.',
+    'Craft [R] bandage [T] fishing rod [G] drying rack. Eat [1][2][9][0][C], cook [3], bandage [B].',
+    'Wolves hunt at night; firelight holds them. Boars charge by day. Night seven: the Alpha.',
     'Rain: berries and mushrooms regrow fast, but hunger drains faster too.',
   ];
   lines.forEach((line, index) => ctx.fillText(line, cx, 296 + index * 26));
@@ -424,7 +489,7 @@ export function drawPausedScreen(ctx) {
   ctx.textAlign = 'left';
 }
 
-/** The end screen: victory after five dawns, or the wolves' verdict, with the run's numbers. */
+/** The end screen: victory after seven dawns, or the wilds' verdict, with the run's numbers. */
 export function drawEndScreen(ctx, state, best) {
   drawVeil(ctx);
   const cx = VIEW.width / 2;
@@ -437,7 +502,7 @@ export function drawEndScreen(ctx, state, best) {
   ctx.font = '17px Georgia, serif';
   const daysSurvived = state.won ? DAYS_TO_SURVIVE : Math.max(0, state.clock.day - 1);
   ctx.fillText(state.won
-    ? 'Five dawns in Emberwild, and the fire still burns.'
+    ? 'Seven dawns in Emberwild, and the fire still burns.'
     : `The night of day ${state.clock.day} was one too many.`, cx, 266);
   ctx.font = '16px Georgia, serif';
   const stats = [

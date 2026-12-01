@@ -472,7 +472,8 @@ export function drawNode(ctx, node, camera, timeNow) {
   ctx.restore();
 }
 
-/** A built thing: a campfire with dancing flames, or a wooden wall of logs. */
+/** A built thing: a campfire with dancing flames, a wooden wall of logs, a spike
+ * trap of sharpened stakes, or a drying rack with meat hanging from its bar. */
 export function drawStructure(ctx, structure, camera, timeNow) {
   const x = structure.x - camera.x;
   const y = structure.y - camera.y;
@@ -483,7 +484,49 @@ export function drawStructure(ctx, structure, camera, timeNow) {
   ctx.beginPath();
   ctx.ellipse(0, 6, 24, 7, 0, 0, Math.PI * 2);
   ctx.fill();
-  if (structure.kind === 'wall') {
+  if (structure.kind === 'trap') {
+    // A ring of sharpened stakes angled inward over a dug pit — unmistakable.
+    ctx.fillStyle = '#4a3419';
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 24, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#8a6134';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    for (const sx of [-18, -9, 0, 9, 18]) {
+      ctx.beginPath();
+      ctx.moveTo(sx, 4);
+      ctx.lineTo(sx * 0.35, -16);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#c9a06a';
+    ctx.lineWidth = 2;
+    for (const sx of [-18, -9, 0, 9, 18]) {
+      ctx.beginPath();
+      ctx.moveTo(sx * 0.35, -16);
+      ctx.lineTo(sx * 0.3, -20);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#ffd98a';
+    ctx.font = 'bold 10px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(String(structure.hp), 0, 18);
+    ctx.textAlign = 'left';
+  } else if (structure.kind === 'rack') {
+    // Two posts and a crossbar with strips of meat hanging to dry.
+    ctx.fillStyle = '#6e4a26';
+    ctx.fillRect(-22, -26, 5, 32);
+    ctx.fillRect(17, -26, 5, 32);
+    ctx.fillRect(-24, -28, 48, 5);
+    for (const mx of [-14, -3, 8]) {
+      ctx.fillStyle = '#c45a6e';
+      ctx.beginPath();
+      ctx.ellipse(mx, -14, 5, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#a8435a';
+      ctx.fillRect(mx - 1, -23, 2, 4);
+    }
+  } else if (structure.kind === 'wall') {
     ctx.fillStyle = '#7a5327';
     ctx.fillRect(-26, -22, 52, 26);
     ctx.fillStyle = '#96683a';
@@ -594,7 +637,47 @@ export function drawPlayer(ctx, state, camera, timeNow) {
     ctx.fillRect(-1, -16, 8, 6);
   }
   ctx.restore();
-  if (player.inventory.hasTorch) {
+  if (player.inventory.hasRod) {
+    // The fishing rod rides across the back, tip and line over one shoulder.
+    ctx.save();
+    ctx.strokeStyle = '#8a6134';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-10, 10);
+    ctx.lineTo(10, -16);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(240,240,230,0.7)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(10, -16);
+    ctx.quadraticCurveTo(14, -8, 12, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (player.inventory.hasLantern) {
+    // The lantern: a little glass box of steady light, wider than a torch.
+    ctx.save();
+    ctx.translate(-10, 2);
+    const flicker = 1 + Math.sin(timeNow * 7) * 0.08;
+    ctx.strokeStyle = '#3a2c18';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, -9, 3, Math.PI, 0);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 190, 90, 0.35)';
+    ctx.beginPath();
+    ctx.arc(0, -3, 9 * flicker, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffd98a';
+    ctx.fillRect(-3.5, -8, 7, 9);
+    ctx.strokeStyle = '#3a2c18';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(-3.5, -8, 7, 9);
+    ctx.fillStyle = '#3a2c18';
+    ctx.fillRect(-4.5, -10, 9, 2.5);
+    ctx.fillRect(-4.5, 1, 9, 2);
+    ctx.restore();
+  } else if (player.inventory.hasTorch) {
     ctx.save();
     ctx.translate(-9, 0);
     const flicker = 1 + Math.sin(timeNow * 9) * 0.15;
@@ -646,6 +729,121 @@ export function drawCreature(ctx, creature, camera, timeNow) {
     ctx.beginPath();
     ctx.arc(-11, -1, 3.4, 0, Math.PI * 2);
     ctx.fill();
+  } else if (creature.kind === 'boar') {
+    // A boar: heavy brown bulk, a bristled ridge, a blunt snout with white
+    // tusks and red eyes — nothing like a wolf at thumbnail size. Pawing the
+    // ground (telegraph) it drops its head and shakes; charging, it leans in.
+    ctx.scale(1.6, 1.6);
+    const charging = creature.mode === 'charge';
+    const pawing = creature.mode === 'telegraph';
+    const sleeping = creature.mode === 'sleep';
+    const shake = pawing ? Math.sin(timeNow * 30) * 1.2 : 0;
+    ctx.translate(shake, sleeping ? 3 : 0);
+    if (charging) ctx.rotate(0.1);
+    ctx.fillStyle = flash ? '#c96a5e' : '#6b4a2f';
+    ctx.beginPath();
+    ctx.ellipse(0, -4, 19, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = flash ? '#d98a7e' : '#84603e';
+    ctx.beginPath();
+    ctx.ellipse(2, -1, 13, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Bristle ridge along the back.
+    ctx.fillStyle = flash ? '#e8b0a4' : '#3d2a18';
+    for (let i = 0; i < 6; i += 1) {
+      const bx = -14 + i * 5;
+      ctx.beginPath();
+      ctx.moveTo(bx, -13);
+      ctx.lineTo(bx + 2.5, -19 - (i % 2) * 2);
+      ctx.lineTo(bx + 5, -13);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Head with snout disc and tusks.
+    const headY = pawing ? -2 : -7;
+    ctx.fillStyle = flash ? '#c96a5e' : '#6b4a2f';
+    ctx.beginPath();
+    ctx.ellipse(17, headY, 9, 7.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = flash ? '#e8b0a4' : '#a87c58';
+    ctx.beginPath();
+    ctx.ellipse(24, headY + 2, 4, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4a3419';
+    ctx.beginPath();
+    ctx.arc(23, headY + 1, 1.1, 0, Math.PI * 2);
+    ctx.arc(25.5, headY + 3.5, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#f5efe0';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(21, headY + 6);
+    ctx.quadraticCurveTo(26, headY + 3, 25, headY - 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(18, headY + 7);
+    ctx.quadraticCurveTo(22, headY + 5, 21.5, headY + 1);
+    ctx.stroke();
+    // Ear.
+    ctx.fillStyle = flash ? '#c96a5e' : '#54391f';
+    ctx.beginPath();
+    ctx.moveTo(11, headY - 6);
+    ctx.lineTo(15, headY - 12);
+    ctx.lineTo(17, headY - 5);
+    ctx.closePath();
+    ctx.fill();
+    // Red eye (closed while sleeping).
+    if (sleeping) {
+      ctx.strokeStyle = '#2b1d10';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(15, headY - 3);
+      ctx.lineTo(19, headY - 3);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(243,229,195,0.9)';
+      ctx.font = 'bold 9px Georgia, serif';
+      ctx.fillText('z', 20, headY - 12);
+      ctx.font = 'bold 12px Georgia, serif';
+      ctx.fillText('z', 25, headY - 19);
+    } else {
+      ctx.fillStyle = 'rgba(255, 70, 50, 0.4)';
+      ctx.beginPath();
+      ctx.arc(17, headY - 3, 4.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ff4632';
+      ctx.beginPath();
+      ctx.arc(17, headY - 3, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Curly tail.
+    ctx.strokeStyle = flash ? '#c96a5e' : '#54391f';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(-20, -8, 3.4, Math.PI * 0.4, Math.PI * 1.9);
+    ctx.stroke();
+    // Legs: trot while moving, planted while pawing, tucked while sleeping.
+    if (!sleeping) {
+      const legSwing = charging ? Math.sin(timeNow * 16 + creature.x) * 4
+        : pawing ? Math.sin(timeNow * 22) * 2.5 : Math.sin(timeNow * 7 + creature.x) * 2;
+      ctx.strokeStyle = '#4a3419';
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(-11, 6);
+      ctx.lineTo(-11 + legSwing, 13);
+      ctx.moveTo(11, 6);
+      ctx.lineTo(11 - legSwing, 13);
+      ctx.stroke();
+    }
+    if (charging) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 2;
+      for (const ly of [-8, -2, 4]) {
+        ctx.beginPath();
+        ctx.moveTo(-26, ly);
+        ctx.lineTo(-38, ly);
+        ctx.stroke();
+      }
+    }
   } else {
     // A wolf — or the Alpha: bigger, charcoal-dark with a pale mane stripe and
     // red eyes, so the final night's boss reads apart from the pack at a glance.
@@ -716,7 +914,7 @@ export function drawCreature(ctx, creature, camera, timeNow) {
   if (creature.hp < creature.maxHp) {
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.fillRect(x - 13, y - 26, 26, 4);
-    ctx.fillStyle = creature.kind === 'alpha' ? '#ff5a3c' : creature.kind === 'wolf' ? '#e86a5e' : '#ffd98a';
+    ctx.fillStyle = creature.kind === 'alpha' ? '#ff5a3c' : creature.kind === 'wolf' ? '#e86a5e' : creature.kind === 'boar' ? '#e89b3c' : '#ffd98a';
     ctx.fillRect(x - 13, y - 26, 26 * Math.max(0, creature.hp / creature.maxHp), 4);
   }
 }
@@ -844,7 +1042,8 @@ export function drawDarkness(ctx, state, camera, overlay, timeNow) {
     octx.fill();
   }
   const player = state.player;
-  punchLight(player.x, player.y, LIGHT.player + (player.inventory.hasTorch ? LIGHT.torch : 0), 0.95);
+  const carried = player.inventory.hasLantern ? LIGHT.lantern : player.inventory.hasTorch ? LIGHT.torch : 0;
+  punchLight(player.x, player.y, LIGHT.player + carried, 0.95);
   for (const structure of state.structures) {
     if (structure.kind === 'campfire') punchLight(structure.x, structure.y, LIGHT.campfire, 1);
   }
@@ -868,10 +1067,10 @@ export function drawDarkness(ctx, state, camera, overlay, timeNow) {
     ctx.arc(x, y, radius, 0, Math.PI * 2);
     ctx.fill();
   }
-  if (player.inventory.hasTorch) {
+  if (player.inventory.hasTorch || player.inventory.hasLantern) {
     const tx = player.x - camera.x;
     const ty = player.y - camera.y;
-    const torchRadius = (LIGHT.player + LIGHT.torch) * 0.7;
+    const torchRadius = (LIGHT.player + carried) * 0.7;
     const torchGradient = ctx.createRadialGradient(tx, ty, 0, tx, ty, torchRadius);
     torchGradient.addColorStop(0, 'rgba(255, 176, 72, 0.22)');
     torchGradient.addColorStop(1, 'rgba(255, 140, 48, 0)');

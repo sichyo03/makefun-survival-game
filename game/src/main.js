@@ -4,20 +4,21 @@
 //
 // ?seed=N fixes the forest. ?shot=start|play|night|end (with &seed=N) stages that
 // scene instead of running the loop, paints it twice and sets window.__shotReady.
-import { DAYS_TO_SURVIVE, SCORE, STEP, VIEW } from './config.js';
+import { DAYS_TO_SURVIVE, FOREST, SCORE, STEP, VIEW } from './config.js';
 import { createRandom } from './random.js';
 import { createWorld, updateWorld, addPopup } from './world.js';
 import { movePlayer, updateVitals, swingGather } from './player.js';
-import { updateCreatures, createWolf, createAlphaWolf, wolvesForNight, alphaForNight, dismissWolves } from './creatures.js';
+import { updateCreatures, createWolf, createAlphaWolf, wolvesForNight, alphaForNight, dismissWolves, ensureBoars } from './creatures.js';
 import { advanceClock, isNight } from './daynight.js';
 import { updateWeather, drawRain } from './weather.js';
 import {
-  RECIPES, craftRecipe, eatBerry, eatCookedFish, eatCookedMeat, eatMushroom, cookFishAtCampfire, cookMeatAtCampfire,
+  RECIPES, craftRecipe, eatBerry, eatCookedFish, eatCookedMeat, eatDriedMeat, eatMushroom, useBandage, cookFishAtCampfire, cookMeatAtCampfire,
 } from './crafting.js';
 import {
-  ACTION_CONFIRM, ACTION_COOK, ACTION_CRAFT_AXE, ACTION_CRAFT_FIRE, ACTION_CRAFT_SPEAR,
-  ACTION_CRAFT_TORCH, ACTION_CRAFT_WALL, ACTION_EAT_BERRY, ACTION_EAT_FISH, ACTION_EAT_MEAT, ACTION_EAT_MUSHROOM,
-  ACTION_GATHER, ACTION_PAUSE, createInput,
+  ACTION_CONFIRM, ACTION_COOK, ACTION_CRAFT_AXE, ACTION_CRAFT_BANDAGE, ACTION_CRAFT_FIRE, ACTION_CRAFT_LANTERN,
+  ACTION_CRAFT_RACK, ACTION_CRAFT_ROD, ACTION_CRAFT_SPEAR, ACTION_CRAFT_TORCH, ACTION_CRAFT_TRAP, ACTION_CRAFT_WALL,
+  ACTION_EAT_BERRY, ACTION_EAT_DRIED, ACTION_EAT_FISH, ACTION_EAT_MEAT, ACTION_EAT_MUSHROOM,
+  ACTION_GATHER, ACTION_PAUSE, ACTION_USE_BANDAGE, createInput,
 } from './input.js';
 import { cameraFor, drawWorld, drawDarkness, drawHurtVignette, paintGround } from './render.js';
 import {
@@ -119,7 +120,7 @@ function runGame() {
       best = days;
       saveBest(best);
     }
-    announce(won ? 'You survived five days in Emberwild.' : `Game over on day ${state.clock.day}.`);
+    announce(won ? 'You survived seven days in Emberwild.' : `Game over on day ${state.clock.day}.`);
   }
 
   function popupResult(text) {
@@ -147,6 +148,8 @@ function runGame() {
     if (actions & ACTION_EAT_MEAT) popupResult(eatCookedMeat(state));
     if (actions & ACTION_EAT_MUSHROOM) popupResult(eatMushroom(state));
     if (actions & ACTION_EAT_FISH) popupResult(eatCookedFish(state));
+    if (actions & ACTION_EAT_DRIED) popupResult(eatDriedMeat(state));
+    if (actions & ACTION_USE_BANDAGE) popupResult(useBandage(state));
     if (actions & ACTION_COOK) popupResult(cookMeatAtCampfire(state) || cookFishAtCampfire(state));
     const craftKeys = [
       [ACTION_CRAFT_FIRE, 'campfire'],
@@ -154,6 +157,11 @@ function runGame() {
       [ACTION_CRAFT_TORCH, 'torch'],
       [ACTION_CRAFT_AXE, 'axe'],
       [ACTION_CRAFT_SPEAR, 'spear'],
+      [ACTION_CRAFT_TRAP, 'trap'],
+      [ACTION_CRAFT_LANTERN, 'lantern'],
+      [ACTION_CRAFT_BANDAGE, 'bandage'],
+      [ACTION_CRAFT_ROD, 'rod'],
+      [ACTION_CRAFT_RACK, 'rack'],
     ];
     for (const [bit, id] of craftKeys) {
       if (actions & bit) {
@@ -185,6 +193,7 @@ function runGame() {
     }
     if (clockEvent === 'dawn') {
       dismissWolves(state);
+      ensureBoars(state, FOREST.boars);
       state.score += SCORE.perDay;
       if (state.clock.day > DAYS_TO_SURVIVE) {
         endRun(true);

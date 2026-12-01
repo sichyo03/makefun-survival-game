@@ -113,10 +113,11 @@ export function swingGather(state) {
   }
   if (node.kind === NODE_FISH) {
     node.fish -= 1;
-    inventory.rawFish += 1;
-    state.gathered += 1;
-    state.score += SCORE.perGather;
-    addPopup(state, node.x, node.y - 24, '+1 Raw Fish', '#a8d8f0');
+    const caught = inventory.hasRod ? 2 : 1;
+    inventory.rawFish += caught;
+    state.gathered += caught;
+    state.score += caught * SCORE.perGather;
+    addPopup(state, node.x, node.y - 24, `+${caught} Raw Fish`, '#a8d8f0');
     addParticles(state, node.x, node.y, 8, '#bfe3f5', 70);
     return true;
   }
@@ -150,10 +151,10 @@ export function swingGather(state) {
   return true;
 }
 
-/** A creature dies: prey and wolves yield raw meat; wolves score, and the Alpha scores most. */
+/** A creature dies: prey and threats yield raw meat; wolves and boars score, the Alpha most. */
 export function killCreature(state, creature) {
   const inventory = state.player.inventory;
-  const meat = creature.kind === 'alpha' ? 3 : creature.kind === 'wolf' ? 2 : 1;
+  const meat = creature.kind === 'alpha' ? 3 : creature.kind === 'boar' ? 3 : creature.kind === 'wolf' ? 2 : 1;
   inventory.rawMeat += meat;
   state.gathered += meat;
   addPopup(state, creature.x, creature.y - 26, `+${meat} Raw Meat`, '#ffb0a0');
@@ -164,6 +165,10 @@ export function killCreature(state, creature) {
     if (creature.kind === 'alpha') {
       addPopup(state, creature.x, creature.y - 48, 'Alpha slain!', '#ff5a3c');
     }
+  }
+  if (creature.kind === 'boar') {
+    state.score += SCORE.perBoar;
+    addPopup(state, creature.x, creature.y - 48, 'Boar down!', '#ffb347');
   }
   state.creatures = state.creatures.filter((c) => c !== creature);
 }
