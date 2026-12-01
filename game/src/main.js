@@ -12,14 +12,14 @@ import { updateCreatures, createWolf, wolvesForNight, dismissWolves } from './cr
 import { advanceClock, isNight } from './daynight.js';
 import { updateWeather, drawRain } from './weather.js';
 import {
-  RECIPES, craftRecipe, eatBerry, eatCookedMeat, cookMeatAtCampfire,
+  RECIPES, craftRecipe, eatBerry, eatCookedMeat, eatMushroom, cookMeatAtCampfire,
 } from './crafting.js';
 import {
   ACTION_CONFIRM, ACTION_COOK, ACTION_CRAFT_AXE, ACTION_CRAFT_FIRE, ACTION_CRAFT_SPEAR,
-  ACTION_CRAFT_TORCH, ACTION_CRAFT_WALL, ACTION_EAT_BERRY, ACTION_EAT_MEAT,
+  ACTION_CRAFT_TORCH, ACTION_CRAFT_WALL, ACTION_EAT_BERRY, ACTION_EAT_MEAT, ACTION_EAT_MUSHROOM,
   ACTION_GATHER, ACTION_PAUSE, createInput,
 } from './input.js';
-import { cameraFor, drawWorld, drawDarkness, paintGround } from './render.js';
+import { cameraFor, drawWorld, drawDarkness, drawHurtVignette, paintGround } from './render.js';
 import {
   SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN,
   drawHud, drawTitleScreen, drawPausedScreen, drawEndScreen,
@@ -62,9 +62,11 @@ function saveBest(value) {
 /** Paint one frame of a staged screenshot scene. */
 function paintScene(state, ground, screen, best) {
   const camera = cameraFor(state);
-  drawWorld(ctx, state, ground, camera, performance.now() / 1000);
-  drawDarkness(ctx, state, camera, overlay);
+  const timeNow = performance.now() / 1000;
+  drawWorld(ctx, state, ground, camera, timeNow);
+  drawDarkness(ctx, state, camera, overlay, timeNow);
   drawRain(ctx, state.weather);
+  drawHurtVignette(ctx, state);
   if (screen === SCREEN_TITLE) drawTitleScreen(ctx, state, best);
   else if (screen === SCREEN_PAUSED) drawPausedScreen(ctx);
   else if (screen === SCREEN_OVER || screen === SCREEN_WIN) {
@@ -143,6 +145,7 @@ function runGame() {
     if (screen !== SCREEN_PLAY) return;
     if (actions & ACTION_EAT_BERRY) popupResult(eatBerry(state));
     if (actions & ACTION_EAT_MEAT) popupResult(eatCookedMeat(state));
+    if (actions & ACTION_EAT_MUSHROOM) popupResult(eatMushroom(state));
     if (actions & ACTION_COOK) popupResult(cookMeatAtCampfire(state));
     const craftKeys = [
       [ACTION_CRAFT_FIRE, 'campfire'],

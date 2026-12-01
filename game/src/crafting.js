@@ -16,7 +16,7 @@ export const RECIPES = [
 /** A fresh, empty inventory. */
 export function createInventory() {
   return {
-    wood: 0, stone: 0, fiber: 0, berry: 0, rawMeat: 0, cookedMeat: 0,
+    wood: 0, stone: 0, fiber: 0, berry: 0, mushroom: 0, rawMeat: 0, cookedMeat: 0,
     hasTorch: false, hasAxe: false, hasSpear: false,
   };
 }
@@ -71,6 +71,16 @@ export function eatBerry(state) {
   player.inventory.berry -= 1;
   player.hunger = Math.min(100, player.hunger + FOOD.berry.hunger);
   return 'Ate berries';
+}
+
+/** Eat one mushroom: safe raw, and rain brings them back fast. */
+export function eatMushroom(state) {
+  const player = state.player;
+  if (player.inventory.mushroom <= 0) return null;
+  player.inventory.mushroom -= 1;
+  player.hunger = Math.min(100, player.hunger + FOOD.mushroom.hunger);
+  player.health = Math.min(100, player.health + FOOD.mushroom.health);
+  return 'Ate mushroom';
 }
 
 /** Eat one cooked meat: the meal that really fills you. */

@@ -3,7 +3,7 @@
 // wolves really circling the light — then steps the simulation a few seconds so the
 // frame is alive (flames flicker, wolves move) yet identical on every load.
 import { STEP, WORLD } from './config.js';
-import { createWorld, updateWorld, addPopup } from './world.js';
+import { NODE_MUSHROOM, createWorld, updateWorld, addDustPuff, addEmber, addParticles, addPopup } from './world.js';
 import { updateCreatures, createWolf, createRabbit } from './creatures.js';
 import { updateWeather } from './weather.js';
 import { SCREEN_OVER, SCREEN_PLAY, SCREEN_WIN } from './hud.js';
@@ -15,6 +15,7 @@ function stockInventory(state) {
   inventory.stone = 8;
   inventory.fiber = 5;
   inventory.berry = 4;
+  inventory.mushroom = 3;
   inventory.rawMeat = 2;
   inventory.cookedMeat = 3;
   inventory.hasTorch = true;
@@ -73,8 +74,16 @@ export function stageShot(name, random) {
     rabbit.dirX = 1;
     rabbit.dirY = 0.4;
     state.creatures.push(rabbit);
+    const shrooms = state.nodes.filter((n) => n.kind === NODE_MUSHROOM);
+    if (shrooms[0]) { shrooms[0].x = player.x + 125; shrooms[0].y = player.y + 95; shrooms[0].caps = 2; }
+    if (shrooms[1]) { shrooms[1].x = player.x - 105; shrooms[1].y = player.y + 130; shrooms[1].caps = 2; }
     settle(state, 1.15);
     addPopup(state, player.x + 52, player.y - 40, '+2 Wood', '#ffd98a');
+    if (tree) addParticles(state, tree.x, tree.y - 10, 12, '#9a6b3f', 95);
+    addDustPuff(state, player.x - 6, player.y + 12);
+    addDustPuff(state, player.x + 8, player.y + 14);
+    addDustPuff(state, player.x - 16, player.y + 10);
+    for (let i = 0; i < 4; i += 1) updateWorld(state, STEP);
     return { state, screen: SCREEN_PLAY };
   }
   if (name === 'night') {
@@ -92,6 +101,9 @@ export function stageShot(name, random) {
       state.creatures.push(wolf);
     }
     settle(state, 1.4);
+    for (let i = 0; i < 10; i += 1) {
+      addEmber(state, player.x + 40 + (random() - 0.5) * 10, player.y + 22 - i * 6);
+    }
     return { state, screen: SCREEN_PLAY };
   }
   if (name === 'end') {
@@ -121,11 +133,16 @@ export function stageShot(name, random) {
   secondWolf.x = player.x + 290;
   secondWolf.y = player.y + 165;
   state.creatures.push(secondWolf);
+  const shroom = state.nodes.find((n) => n.kind === NODE_MUSHROOM);
+  if (shroom) { shroom.x = player.x - 150; shroom.y = player.y - 70; shroom.caps = 2; }
   const rabbit = createRabbit(random, state);
   rabbit.x = player.x - 180;
   rabbit.y = player.y + 90;
   state.creatures.push(rabbit);
   settle(state, 1.5);
+  for (let i = 0; i < 8; i += 1) {
+    addEmber(state, player.x + 40 + (random() - 0.5) * 10, player.y + 22 - i * 6);
+  }
   return { state, screen: SCREEN_PLAY };
 }
 

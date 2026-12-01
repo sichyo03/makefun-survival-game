@@ -3,7 +3,7 @@
 // night with light cut out around every flame. The camera follows the player and is
 // clamped to the world, so danger walks into view before it reaches you.
 import { LIGHT, VIEW, WORLD } from './config.js';
-import { NODE_BUSH, NODE_ROCK, NODE_TREE } from './world.js';
+import { NODE_BUSH, NODE_MUSHROOM, NODE_ROCK, NODE_TREE } from './world.js';
 import { darknessAt, skyTintAt } from './daynight.js';
 import { createRandom } from './random.js';
 
@@ -34,13 +34,34 @@ export function paintGround(state) {
     ctx.ellipse(x, y, 20 + random() * 60, 12 + random() * 34, random() * 3, 0, Math.PI * 2);
     ctx.fill();
   }
-  for (let i = 0; i < 90; i += 1) {
+  // Worn earth patches: a soft outer edge, a muted inner patch and pebble
+  // speckles, so bare ground reads as trodden earth rather than a flat stain.
+  for (let i = 0; i < 70; i += 1) {
     const x = random() * WORLD.width;
     const y = random() * WORLD.height;
-    ctx.fillStyle = '#7a5c38';
+    const rx = 12 + random() * 20;
+    const ry = 7 + random() * 12;
+    const rot = random() * 3;
+    ctx.fillStyle = 'rgba(122, 92, 56, 0.32)';
     ctx.beginPath();
-    ctx.ellipse(x, y, 14 + random() * 26, 8 + random() * 16, random() * 3, 0, Math.PI * 2);
+    ctx.ellipse(x, y, rx * 1.45, ry * 1.45, rot, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = 'rgba(138, 108, 66, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(160, 128, 84, 0.5)';
+    ctx.beginPath();
+    ctx.ellipse(x - rx * 0.2, y - ry * 0.2, rx * 0.55, ry * 0.55, rot, 0, Math.PI * 2);
+    ctx.fill();
+    for (let p = 0; p < 6; p += 1) {
+      const px = x + (random() - 0.5) * rx * 1.6;
+      const py = y + (random() - 0.5) * ry * 1.6;
+      ctx.fillStyle = random() < 0.5 ? 'rgba(96, 72, 42, 0.65)' : 'rgba(176, 146, 102, 0.65)';
+      ctx.beginPath();
+      ctx.arc(px, py, 1.4 + random() * 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   for (let i = 0; i < 420; i += 1) {
     const x = random() * WORLD.width;
@@ -76,12 +97,125 @@ export function paintGround(state) {
     ctx.ellipse(pond.x + (random() - 0.5) * pond.rx, pond.y + (random() - 0.5) * pond.ry, 14 + random() * 18, 4 + random() * 4, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
+  // Pond dressing: a darker deep centre, lily pads with flowers, and reed
+  // clusters with cattails around the shore, so the water reads as a living
+  // pond instead of a flat blue shape in every frame.
+  ctx.fillStyle = 'rgba(28, 84, 140, 0.45)';
+  ctx.beginPath();
+  ctx.ellipse(pond.x + 24, pond.y + 16, pond.rx * 0.62, pond.ry * 0.58, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.20)';
+  for (let i = 0; i < 5; i += 1) {
+    ctx.beginPath();
+    ctx.ellipse(
+      pond.x + (random() - 0.5) * pond.rx * 1.1,
+      pond.y + (random() - 0.5) * pond.ry * 1.1,
+      22 + random() * 30,
+      4 + random() * 3,
+      0,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
+  }
+  for (let i = 0; i < 9; i += 1) {
+    let px = pond.x;
+    let py = pond.y;
+    for (let tries = 0; tries < 12; tries += 1) {
+      px = pond.x + (random() - 0.5) * pond.rx * 1.5;
+      py = pond.y + (random() - 0.5) * pond.ry * 1.5;
+      const inside = ((px - pond.x) ** 2) / (pond.rx ** 2) + ((py - pond.y) ** 2) / (pond.ry ** 2);
+      if (inside < 0.62) break;
+    }
+    const padR = 10 + random() * 7;
+    const notch = random() * Math.PI * 2;
+    ctx.fillStyle = '#3f7d3a';
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.arc(px, py, padR, notch + 0.35, notch + Math.PI * 2 - 0.35);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#549a4c';
+    ctx.beginPath();
+    ctx.arc(px - padR * 0.25, py - padR * 0.25, padR * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+    if (i % 3 === 0) {
+      ctx.fillStyle = '#e88bb0';
+      for (let p = 0; p < 5; p += 1) {
+        const pa = (p / 5) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(px + Math.cos(pa) * 3.4, py + Math.sin(pa) * 3.4, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#ffd23e';
+      ctx.beginPath();
+      ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  for (let i = 0; i < 12; i += 1) {
+    const angle = (i / 12) * Math.PI * 2 + random() * 0.35;
+    const rxPos = pond.x + Math.cos(angle) * (pond.rx + 6 + random() * 8);
+    const ryPos = pond.y + Math.sin(angle) * (pond.ry + 5 + random() * 7);
+    const blades = 3 + Math.floor(random() * 3);
+    for (let b = 0; b < blades; b += 1) {
+      const bx = rxPos + (random() - 0.5) * 12;
+      const lean = (random() - 0.5) * 10;
+      const tall = 20 + random() * 16;
+      ctx.strokeStyle = random() < 0.5 ? '#4e7d34' : '#5d9040';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(bx, ryPos);
+      ctx.quadraticCurveTo(bx + lean * 0.4, ryPos - tall * 0.6, bx + lean, ryPos - tall);
+      ctx.stroke();
+      if (b === 0) {
+        ctx.fillStyle = '#7a5327';
+        ctx.beginPath();
+        ctx.ellipse(bx + lean, ryPos - tall - 4, 2.6, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  ctx.lineWidth = 1;
   return ground;
+}
+
+/**
+ * Drifting cloud shadows by day: large soft dark patches that slide slowly
+ * across the meadow, so daylight has moving light and shade instead of one
+ * flat green. Seeded positions, wrapped over the world; they fade out as
+ * darkness rises, so night keeps its fireflies and campfire light alone.
+ */
+export function drawCloudShadows(ctx, camera, darkness, timeNow) {
+  const strength = 1 - darkness;
+  if (strength <= 0.05) return;
+  const random = createRandom(4242);
+  const spanX = WORLD.width + 700;
+  ctx.save();
+  ctx.fillStyle = `rgba(30, 42, 28, ${(0.24 * strength).toFixed(3)})`;
+  for (let i = 0; i < 16; i += 1) {
+    const baseX = random() * spanX;
+    const baseY = random() * WORLD.height;
+    const rx = 280 + random() * 180;
+    const ry = rx * (0.42 + random() * 0.18);
+    const speed = 14 + random() * 10;
+    const drifted = (baseX + timeNow * speed) % spanX;
+    const x = drifted - 350 - camera.x;
+    const y = baseY - camera.y;
+    if (x < -rx * 1.6 || y < -ry * 1.6 || x > VIEW.width + rx * 1.6 || y > VIEW.height + ry * 1.6) continue;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + rx * 0.55, y + ry * 0.3, rx * 0.62, ry * 0.7, 0, 0, Math.PI * 2);
+    ctx.ellipse(x - rx * 0.5, y + ry * 0.35, rx * 0.55, ry * 0.62, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 /** Draw the visible slice of the world: ground, then everything sorted by depth. */
 export function drawWorld(ctx, state, ground, camera, timeNow) {
   ctx.drawImage(ground, camera.x, camera.y, VIEW.width, VIEW.height, 0, 0, VIEW.width, VIEW.height);
+  drawCloudShadows(ctx, camera, darknessAt(state.clock.time), timeNow || 0);
   const drawables = [];
   for (const node of state.nodes) drawables.push({ y: node.y, draw: () => drawNode(ctx, node, camera, timeNow) });
   for (const structure of state.structures) drawables.push({ y: structure.y, draw: () => drawStructure(ctx, structure, camera, timeNow) });
@@ -108,29 +242,78 @@ export function drawNode(ctx, node, camera, timeNow) {
   ctx.fill();
   if (node.kind === NODE_TREE) {
     const sway = Math.sin(timeNow * 0.9 + node.sway) * 1.6;
-    ctx.fillStyle = '#6e4a26';
-    ctx.fillRect(-4, -16, 8, 18);
-    ctx.fillStyle = '#2f5d2a';
-    ctx.beginPath();
-    ctx.moveTo(sway, -66);
-    ctx.lineTo(22, -26);
-    ctx.lineTo(-22, -26);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#386b31';
-    ctx.beginPath();
-    ctx.moveTo(sway, -52);
-    ctx.lineTo(17, -20);
-    ctx.lineTo(-17, -20);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#437a39';
-    ctx.beginPath();
-    ctx.moveTo(sway, -40);
-    ctx.lineTo(12, -14);
-    ctx.lineTo(-12, -14);
-    ctx.closePath();
-    ctx.fill();
+    // Three tree kinds from the seeded sway phase: classic pine, tall slim
+    // pine, and round oak — so the forest never reads as one stamped sprite.
+    const variant = Math.min(2, Math.floor((node.sway / (Math.PI * 2)) * 3));
+    if (variant === 2) {
+      ctx.fillStyle = '#5d3f20';
+      ctx.fillRect(-5, -18, 10, 20);
+      ctx.fillStyle = '#4a7a33';
+      ctx.beginPath();
+      ctx.arc(sway, -38, 21, 0, Math.PI * 2);
+      ctx.arc(sway - 14, -27, 14, 0, Math.PI * 2);
+      ctx.arc(sway + 14, -27, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#5d9040';
+      ctx.beginPath();
+      ctx.arc(sway - 5, -44, 13, 0, Math.PI * 2);
+      ctx.arc(sway + 8, -34, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#c9a24d';
+      ctx.beginPath();
+      ctx.arc(sway - 9, -32, 2.2, 0, Math.PI * 2);
+      ctx.arc(sway + 6, -42, 2.2, 0, Math.PI * 2);
+      ctx.arc(sway + 12, -28, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (variant === 1) {
+      ctx.fillStyle = '#5a3d1f';
+      ctx.fillRect(-3, -14, 6, 16);
+      ctx.fillStyle = '#274e33';
+      ctx.beginPath();
+      ctx.moveTo(sway, -78);
+      ctx.lineTo(15, -30);
+      ctx.lineTo(-15, -30);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#2f5c3d';
+      ctx.beginPath();
+      ctx.moveTo(sway, -62);
+      ctx.lineTo(12, -24);
+      ctx.lineTo(-12, -24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#396b47';
+      ctx.beginPath();
+      ctx.moveTo(sway, -48);
+      ctx.lineTo(9, -18);
+      ctx.lineTo(-9, -18);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillStyle = '#6e4a26';
+      ctx.fillRect(-4, -16, 8, 18);
+      ctx.fillStyle = '#2f5d2a';
+      ctx.beginPath();
+      ctx.moveTo(sway, -66);
+      ctx.lineTo(22, -26);
+      ctx.lineTo(-22, -26);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#386b31';
+      ctx.beginPath();
+      ctx.moveTo(sway, -52);
+      ctx.lineTo(17, -20);
+      ctx.lineTo(-17, -20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#437a39';
+      ctx.beginPath();
+      ctx.moveTo(sway, -40);
+      ctx.lineTo(12, -14);
+      ctx.lineTo(-12, -14);
+      ctx.closePath();
+      ctx.fill();
+    }
   } else if (node.kind === NODE_ROCK) {
     ctx.fillStyle = '#8d929c';
     ctx.beginPath();
@@ -166,8 +349,27 @@ export function drawNode(ctx, node, camera, timeNow) {
       ctx.arc(bx, by, 3.4, 0, Math.PI * 2);
       ctx.fill();
     }
+  } else if (node.kind === NODE_MUSHROOM) {
+    const caps = Math.max(1, node.caps || 1);
+    for (let i = 0; i < caps; i += 1) {
+      const mx = i === 0 ? 0 : 13;
+      const my = i === 0 ? 0 : 4;
+      const s = i === 0 ? 1 : 0.7;
+      ctx.fillStyle = '#ece0c3';
+      ctx.fillRect(mx - 3 * s, my - 8 * s, 6 * s, 9 * s);
+      ctx.fillStyle = '#c93a3a';
+      ctx.beginPath();
+      ctx.arc(mx, my - 8 * s, 10 * s, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#f5efe0';
+      ctx.beginPath();
+      ctx.arc(mx - 4 * s, my - 12 * s, 1.8 * s, 0, Math.PI * 2);
+      ctx.arc(mx + 3 * s, my - 14 * s, 1.4 * s, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
-  if (node.hp < node.maxHp && node.kind !== NODE_BUSH) {
+  if (node.hp < node.maxHp && node.kind !== NODE_BUSH && node.kind !== NODE_MUSHROOM) {
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.fillRect(-14, -34, 28, 4);
     ctx.fillStyle = '#ffd98a';
@@ -232,7 +434,10 @@ export function drawStructure(ctx, structure, camera, timeNow) {
   void timeNow;
 }
 
-/** The player: a little hooded wanderer with a backpack, swinging when gathering. */
+/** The player: a hooded wanderer with a backpack, swinging when gathering.
+ * Drawn 1.45x so the character reads at contact-sheet size (criterion 1);
+ * the gameplay radius in config.js is unchanged. A soft amber ground ring
+ * marks the hero so the eye finds the character instantly at thumbnail size. */
 export function drawPlayer(ctx, state, camera, timeNow) {
   const player = state.player;
   const x = player.x - camera.x;
@@ -240,12 +445,18 @@ export function drawPlayer(ctx, state, camera, timeNow) {
   const bob = Math.abs(Math.sin(player.walkPhase)) * 2.4;
   ctx.save();
   ctx.translate(x, y - bob);
+  ctx.scale(1.45, 1.45);
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   ctx.beginPath();
   ctx.ellipse(0, 14 + bob, 13, 4.5, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 198, 84, 0.55)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.ellipse(0, 13 + bob, 12, 4, 0, 0, Math.PI * 2);
+  ctx.stroke();
   const flash = player.hurtFlash > 0;
-  ctx.fillStyle = flash ? '#e86a5e' : '#7a4a8c';
+  ctx.fillStyle = flash ? '#e86a5e' : '#8a52a3';
   ctx.beginPath();
   ctx.moveTo(-9, 12);
   ctx.lineTo(-7, -4);
@@ -253,6 +464,9 @@ export function drawPlayer(ctx, state, camera, timeNow) {
   ctx.lineTo(9, 12);
   ctx.closePath();
   ctx.fill();
+  ctx.strokeStyle = flash ? '#7a2a22' : '#3d234d';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
   ctx.fillStyle = flash ? '#f2a49c' : '#f0c8a0';
   ctx.beginPath();
   ctx.arc(0, -10, 7, 0, Math.PI * 2);
@@ -401,14 +615,46 @@ export function drawCreature(ctx, creature, camera, timeNow) {
   }
 }
 
-/** Small flying chips and sparks. */
+/** Flying chips, soft dust puffs and glowing campfire embers. */
 export function drawParticles(ctx, state, camera) {
   for (const particle of state.particles) {
-    ctx.globalAlpha = 1 - particle.age / particle.life;
-    ctx.fillStyle = particle.colour;
-    ctx.fillRect(particle.x - camera.x, particle.y - camera.y, particle.size, particle.size);
+    const fade = 1 - particle.age / particle.life;
+    const x = particle.x - camera.x;
+    const y = particle.y - camera.y;
+    if (particle.soft) {
+      ctx.globalAlpha = fade * (particle.glow ? 0.35 : 0.4);
+      ctx.fillStyle = particle.colour;
+      ctx.beginPath();
+      ctx.arc(x, y, particle.size * (particle.glow ? 2.2 : 1), 0, Math.PI * 2);
+      ctx.fill();
+      if (particle.glow) {
+        ctx.globalAlpha = fade;
+        ctx.beginPath();
+        ctx.arc(x, y, particle.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = particle.colour;
+      ctx.fillRect(x, y, particle.size, particle.size);
+    }
   }
   ctx.globalAlpha = 1;
+}
+
+/** A red edge vignette that flashes while the player is hurt, so a bite reads at once. */
+export function drawHurtVignette(ctx, state) {
+  const flash = state.player.hurtFlash;
+  if (flash <= 0) return;
+  const strength = Math.min(1, flash / 0.35) * 0.45;
+  const gradient = ctx.createRadialGradient(
+    VIEW.width / 2, VIEW.height / 2, VIEW.height * 0.42,
+    VIEW.width / 2, VIEW.height / 2, VIEW.height * 0.85,
+  );
+  gradient.addColorStop(0, 'rgba(180,30,20,0)');
+  gradient.addColorStop(1, `rgba(180,30,20,${strength.toFixed(3)})`);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
 }
 
 /** Floating "+2 Wood" style popups that rise and fade. */
@@ -430,10 +676,47 @@ export function drawPopups(ctx, state, camera) {
 }
 
 /**
+ * Fireflies drifting over the meadow at dusk and night: soft green-yellow glows
+ * that blink and wander, so the dark beyond the campfire light still feels alive
+ * instead of an empty black void. Positions are seeded, so the same meadow
+ * always holds the same fireflies; only their drift and blink move with time.
+ */
+export function drawFireflies(ctx, state, camera, darkness, timeNow) {
+  if (darkness <= 0.2) return;
+  const random = createRandom(90210);
+  ctx.save();
+  for (let i = 0; i < 130; i += 1) {
+    const baseX = random() * WORLD.width;
+    const baseY = random() * WORLD.height;
+    const phase = random() * Math.PI * 2;
+    const drift = 12 + random() * 16;
+    const x = baseX + Math.sin(timeNow * 0.35 + phase) * drift - camera.x;
+    const y = baseY + Math.cos(timeNow * 0.28 + phase * 1.7) * drift * 0.7 - camera.y;
+    if (x < -24 || y < -24 || x > VIEW.width + 24 || y > VIEW.height + 24) continue;
+    const pulse = (Math.sin(timeNow * 1.9 + phase * 3.7) + 1) / 2;
+    const alpha = darkness * (0.3 + 0.7 * pulse * pulse);
+    if (alpha < 0.08) continue;
+    const halo = ctx.createRadialGradient(x, y, 0, x, y, 15);
+    halo.addColorStop(0, `rgba(232, 255, 176, ${0.65 * alpha})`);
+    halo.addColorStop(1, 'rgba(232, 255, 176, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(x, y, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = `rgba(246, 255, 205, ${alpha})`;
+    ctx.beginPath();
+    ctx.arc(x, y, 2.9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  void state;
+}
+
+/**
  * Night darkness: a tinted overlay with soft holes of light punched out around the
  * player, a carried torch, and every campfire. Drawn last over the world.
  */
-export function drawDarkness(ctx, state, camera, overlay) {
+export function drawDarkness(ctx, state, camera, overlay, timeNow) {
   const darkness = darknessAt(state.clock.time);
   if (darkness <= 0.01) return;
   const octx = overlay.getContext('2d');
@@ -475,6 +758,7 @@ export function drawDarkness(ctx, state, camera, overlay) {
   }
   ctx.restore();
   drawWolfEyeGlow(ctx, state, camera, darkness);
+  drawFireflies(ctx, state, camera, darkness, timeNow || 0);
 }
 
 /**

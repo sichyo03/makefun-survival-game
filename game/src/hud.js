@@ -64,7 +64,7 @@ export function drawHealthAndHungerBars(ctx, state) {
 export function drawDayDial(ctx, state) {
   const cx = VIEW.width / 2;
   const cy = 58;
-  drawWoodPanel(ctx, cx - 120, 12, 240, 92);
+  drawWoodPanel(ctx, cx - 136, 12, 272, 92);
   ctx.fillStyle = PARCHMENT;
   ctx.font = 'bold 16px Georgia, serif';
   ctx.textAlign = 'center';
@@ -101,7 +101,7 @@ export function drawDayDial(ctx, state) {
   }
   ctx.fillStyle = 'rgba(243,229,195,0.85)';
   ctx.font = '11px Georgia, serif';
-  ctx.fillText(state.weather.raining ? 'Rain — berries regrow fast, hunger faster' : 'Clear skies', cx, 98);
+  ctx.fillText(state.weather.raining ? 'Rain — berries & mushrooms fast, hunger faster' : 'Clear skies', cx, 98);
   ctx.textAlign = 'left';
 }
 
@@ -172,6 +172,20 @@ function iconCookedMeat(ctx, x, y) {
   ctx.fillStyle = '#ece7dc';
   ctx.fillRect(x + 6, y - 2, 6, 3);
 }
+function iconMushroom(ctx, x, y) {
+  ctx.fillStyle = '#ece0c3';
+  ctx.fillRect(x - 3, y - 1, 6, 8);
+  ctx.fillStyle = '#c93a3a';
+  ctx.beginPath();
+  ctx.arc(x, y - 1, 9, Math.PI, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#f5efe0';
+  ctx.beginPath();
+  ctx.arc(x - 3, y - 5, 1.6, 0, Math.PI * 2);
+  ctx.arc(x + 3, y - 6, 1.2, 0, Math.PI * 2);
+  ctx.fill();
+}
 function iconTorch(ctx, x, y) {
   ctx.strokeStyle = '#6e4a26';
   ctx.lineWidth = 3;
@@ -220,6 +234,7 @@ export function drawInventory(ctx, state) {
     { icon: iconBerry, count: inventory.berry, owned: false },
     { icon: iconRawMeat, count: inventory.rawMeat, owned: false },
     { icon: iconCookedMeat, count: inventory.cookedMeat, owned: false },
+    { icon: iconMushroom, count: inventory.mushroom, owned: false },
     { icon: iconTorch, count: inventory.hasTorch ? 1 : 0, owned: inventory.hasTorch },
     { icon: iconAxe, count: inventory.hasAxe ? 1 : 0, owned: inventory.hasAxe },
     { icon: iconSpear, count: inventory.hasSpear ? 1 : 0, owned: inventory.hasSpear },
@@ -232,7 +247,7 @@ export function drawInventory(ctx, state) {
   });
   ctx.fillStyle = 'rgba(243,229,195,0.9)';
   ctx.font = '12px Georgia, serif';
-  ctx.fillText('1 eat berry · 2 eat meat · 3 cook at fire', startX, startY - 14);
+  ctx.fillText('1 eat berry · 2 eat meat · 3 cook at fire · 9 eat mushroom', startX, startY - 14);
 }
 
 /** The crafting panel, bottom-right: each recipe with its key, cost and state. */
@@ -331,11 +346,11 @@ export function drawTitleScreen(ctx, state, best) {
   ctx.font = '15px Georgia, serif';
   const lines = [
     'WASD or arrows — move        E or click — gather and fight',
-    'Chop trees, mine rocks, pick berries, hunt rabbits.',
+    'Chop trees, mine rocks, pick berries and mushrooms, hunt rabbits.',
     'Craft [4] campfire [5] wall [6] torch [7] axe [8] spear.',
     'Eat berries [1] and cooked meat [2]; cook raw meat at a fire [3].',
     'Wolves hunt at night — firelight holds them back. Walls help.',
-    'Rain: berries regrow fast, but hunger drains faster too.',
+    'Rain: berries and mushrooms regrow fast, but hunger drains faster too.',
   ];
   lines.forEach((line, index) => ctx.fillText(line, cx, 296 + index * 26));
   ctx.fillStyle = '#ffd98a';

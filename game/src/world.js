@@ -13,11 +13,13 @@ import { randomChance, randomInt, randomRange } from './random.js';
 export const NODE_TREE = 'tree';
 export const NODE_ROCK = 'rock';
 export const NODE_BUSH = 'bush';
+export const NODE_MUSHROOM = 'mushroom';
 
 /** Hit points of a gather node before it gives up its yield. */
 export function nodeHealth(kind) {
   if (kind === NODE_TREE) return 12;
   if (kind === NODE_ROCK) return 14;
+  if (kind === NODE_MUSHROOM) return 2;
   return 3;
 }
 
@@ -48,6 +50,7 @@ export function createWorld(random) {
       swing: 0,
       gatherTimer: 0,
       hurtFlash: 0,
+      dustTimer: 0,
       health: 100,
       hunger: 100,
       inventory: createInventory(),
@@ -86,6 +89,7 @@ export function generateForest(state) {
         size: randomRange(random, 0.85, 1.2),
         sway: randomRange(random, 0, Math.PI * 2),
         berries: kind === NODE_BUSH ? 3 : 0,
+        caps: kind === NODE_MUSHROOM ? 2 : 0,
         regrow: 0,
         shake: 0,
       });
@@ -95,6 +99,7 @@ export function generateForest(state) {
   scatter(NODE_TREE, FOREST.trees);
   scatter(NODE_ROCK, FOREST.rocks);
   scatter(NODE_BUSH, FOREST.bushes);
+  scatter(NODE_MUSHROOM, FOREST.mushrooms);
 }
 
 /** True when a point is inside the pond (nothing spawns or walks there). */
@@ -124,7 +129,7 @@ export function collideWithWorld(state, body, radius) {
     }
   }
   for (const node of state.nodes) {
-    if (node.kind === NODE_BUSH) continue;
+    if (node.kind === NODE_BUSH || node.kind === NODE_MUSHROOM) continue;
     const dx = body.x - node.x;
     const dy = body.y - node.y;
     const dist = Math.hypot(dx, dy);
@@ -141,7 +146,7 @@ export function addPopup(state, x, y, text, colour) {
   state.popups.push({ x, y, text, colour: colour || '#ffe9a8', age: 0 });
 }
 
-/** A burst of small particles (wood chips, stone shards, leaves, sparks). */
+/** A burst of flying chips (wood chips, stone shards, leaves) big enough to read at a glance. */
 export function addParticles(state, x, y, count, colour, speed) {
   for (let i = 0; i < count; i += 1) {
     const angle = state.random() * Math.PI * 2;
@@ -151,11 +156,44 @@ export function addParticles(state, x, y, count, colour, speed) {
       vx: Math.cos(angle) * v,
       vy: Math.sin(angle) * v - 30,
       age: 0,
-      life: 0.4 + state.random() * 0.4,
+      life: 0.5 + state.random() * 0.5,
       colour,
-      size: 2 + state.random() * 3,
+      size: 3 + state.random() * 4,
     });
   }
+}
+
+/** A soft puff of dust kicked up at the player's feet while walking. */
+export function addDustPuff(state, x, y) {
+  state.particles.push({
+    x: x + (state.random() - 0.5) * 10,
+    y: y + (state.random() - 0.5) * 4,
+    vx: (state.random() - 0.5) * 16,
+    vy: -6 - state.random() * 10,
+    age: 0,
+    life: 0.5 + state.random() * 0.4,
+    colour: '#c9b18a',
+    size: 5 + state.random() * 4,
+    soft: true,
+    float: true,
+  });
+}
+
+/** One glowing ember rising off a campfire flame. */
+export function addEmber(state, x, y) {
+  state.particles.push({
+    x: x + (state.random() - 0.5) * 8,
+    y,
+    vx: (state.random() - 0.5) * 14,
+    vy: -26 - state.random() * 22,
+    age: 0,
+    life: 0.8 + state.random() * 0.8,
+    colour: state.random() < 0.5 ? '#ffb347' : '#ff8c42',
+    size: 2.5 + state.random() * 2,
+    soft: true,
+    float: true,
+    glow: true,
+  });
 }
 
 /** Advance the slow world systems: bush regrowth, flames, popups, particles. */
@@ -170,12 +208,19 @@ export function updateWorld(state, dt) {
         node.berries += 1;
       }
     }
+    if (node.kind === NODE_MUSHROOM && node.caps < 2) {
+      node.regrow += dt * regrowRate;
+      if (node.regrow > 16) {
+        node.regrow = 0;
+        node.caps += 1;
+      }
+    }
   }
   for (const structure of state.structures) {
     if (structure.kind === 'campfire') {
       structure.flame += dt * 7;
-      if (randomChance(state.random, 0.25)) {
-        addParticles(state, structure.x, structure.y - 8, 1, '#ffb347', 24);
+      if (randomChance(state.random, 0.45)) {
+        addEmber(state, structure.x, structure.y - 8);
       }
     }
   }
@@ -185,7 +230,12 @@ export function updateWorld(state, dt) {
     particle.age += dt;
     particle.x += particle.vx * dt;
     particle.y += particle.vy * dt;
-    particle.vy += 160 * dt;
+    if (particle.float) {
+      particle.vy -= 26 * dt;
+      particle.vx *= 1 - dt * 1.6;
+    } else {
+      particle.vy += 160 * dt;
+    }
   }
   state.particles = state.particles.filter((particle) => particle.age < particle.life);
 }
@@ -194,6 +244,7 @@ export function updateWorld(state, dt) {
 export function respawnNode(state, node) {
   node.hp = node.maxHp;
   node.berries = node.kind === NODE_BUSH ? 3 : 0;
+  node.caps = node.kind === NODE_MUSHROOM ? 2 : 0;
   node.x = randomRange(state.random, 70, WORLD.width - 70);
   node.y = randomRange(state.random, 90, WORLD.height - 70);
   if (inPond(state, node.x, node.y)) node.y -= state.pond.ry + 40;
