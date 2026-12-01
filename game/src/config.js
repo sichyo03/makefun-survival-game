@@ -53,8 +53,8 @@ export const RABBIT = {
   wanderRange: 140,
 };
 
-/** How many trees, rocks, bushes, mushrooms and rabbits a fresh forest holds. */
-export const FOREST = { trees: 110, rocks: 46, bushes: 34, mushrooms: 22, rabbits: 9 };
+/** How many trees, rocks, bushes, mushrooms, pond fish and rabbits a fresh forest holds. */
+export const FOREST = { trees: 110, rocks: 46, bushes: 34, mushrooms: 22, fish: 7, rabbits: 9 };
 
 /** Light radii, in pixels: the campfire's safe circle, a carried torch, the player's own glow. */
 export const LIGHT = { campfire: 190, torch: 130, player: 60 };
@@ -66,6 +66,7 @@ export const RAIN = { hungerMultiplier: 1.35, speedMultiplier: 0.84, regrowMulti
 export const FOOD = {
   berry: { hunger: 16, health: 0 },
   mushroom: { hunger: 22, health: 2 },
+  cookedFish: { hunger: 34, health: 4 },
   cookedMeat: { hunger: 48, health: 6 },
 };
 

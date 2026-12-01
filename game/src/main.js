@@ -12,11 +12,11 @@ import { updateCreatures, createWolf, wolvesForNight, dismissWolves } from './cr
 import { advanceClock, isNight } from './daynight.js';
 import { updateWeather, drawRain } from './weather.js';
 import {
-  RECIPES, craftRecipe, eatBerry, eatCookedMeat, eatMushroom, cookMeatAtCampfire,
+  RECIPES, craftRecipe, eatBerry, eatCookedFish, eatCookedMeat, eatMushroom, cookFishAtCampfire, cookMeatAtCampfire,
 } from './crafting.js';
 import {
   ACTION_CONFIRM, ACTION_COOK, ACTION_CRAFT_AXE, ACTION_CRAFT_FIRE, ACTION_CRAFT_SPEAR,
-  ACTION_CRAFT_TORCH, ACTION_CRAFT_WALL, ACTION_EAT_BERRY, ACTION_EAT_MEAT, ACTION_EAT_MUSHROOM,
+  ACTION_CRAFT_TORCH, ACTION_CRAFT_WALL, ACTION_EAT_BERRY, ACTION_EAT_FISH, ACTION_EAT_MEAT, ACTION_EAT_MUSHROOM,
   ACTION_GATHER, ACTION_PAUSE, createInput,
 } from './input.js';
 import { cameraFor, drawWorld, drawDarkness, drawHurtVignette, paintGround } from './render.js';
@@ -146,7 +146,8 @@ function runGame() {
     if (actions & ACTION_EAT_BERRY) popupResult(eatBerry(state));
     if (actions & ACTION_EAT_MEAT) popupResult(eatCookedMeat(state));
     if (actions & ACTION_EAT_MUSHROOM) popupResult(eatMushroom(state));
-    if (actions & ACTION_COOK) popupResult(cookMeatAtCampfire(state));
+    if (actions & ACTION_EAT_FISH) popupResult(eatCookedFish(state));
+    if (actions & ACTION_COOK) popupResult(cookMeatAtCampfire(state) || cookFishAtCampfire(state));
     const craftKeys = [
       [ACTION_CRAFT_FIRE, 'campfire'],
       [ACTION_CRAFT_WALL, 'wall'],

@@ -13,6 +13,7 @@ export const ACTION_CONFIRM = 256;
 export const ACTION_PAUSE = 512;
 export const ACTION_COOK = 1024;
 export const ACTION_EAT_MUSHROOM = 2048;
+export const ACTION_EAT_FISH = 4096;
 
 const KEY_ACTIONS = {
   KeyE: ACTION_GATHER,
@@ -26,6 +27,7 @@ const KEY_ACTIONS = {
   Digit7: ACTION_CRAFT_AXE,
   Digit8: ACTION_CRAFT_SPEAR,
   Digit9: ACTION_EAT_MUSHROOM,
+  Digit0: ACTION_EAT_FISH,
   Enter: ACTION_CONFIRM,
   KeyP: ACTION_PAUSE,
   Escape: ACTION_PAUSE,

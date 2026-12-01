@@ -17,6 +17,7 @@ export const RECIPES = [
 export function createInventory() {
   return {
     wood: 0, stone: 0, fiber: 0, berry: 0, mushroom: 0, rawMeat: 0, cookedMeat: 0,
+    rawFish: 0, cookedFish: 0,
     hasTorch: false, hasAxe: false, hasSpear: false,
   };
 }
@@ -91,6 +92,28 @@ export function eatCookedMeat(state) {
   player.hunger = Math.min(100, player.hunger + FOOD.cookedMeat.hunger);
   player.health = Math.min(100, player.health + FOOD.cookedMeat.health);
   return 'Ate cooked meat';
+}
+
+/** Eat one cooked fish: a solid meal that costs a trip to the pond and a fire. */
+export function eatCookedFish(state) {
+  const player = state.player;
+  if (player.inventory.cookedFish <= 0) return null;
+  player.inventory.cookedFish -= 1;
+  player.hunger = Math.min(100, player.hunger + FOOD.cookedFish.hunger);
+  player.health = Math.min(100, player.health + FOOD.cookedFish.health);
+  return 'Ate cooked fish';
+}
+
+/** Cook one raw fish, only while standing beside a campfire. */
+export function cookFishAtCampfire(state) {
+  const player = state.player;
+  if (player.inventory.rawFish <= 0) return null;
+  const nearFire = state.structures.some((s) => s.kind === 'campfire'
+    && Math.hypot(s.x - player.x, s.y - player.y) < 80);
+  if (!nearFire) return null;
+  player.inventory.rawFish -= 1;
+  player.inventory.cookedFish += 1;
+  return 'Cooked fish ready';
 }
 
 /** Cook one raw meat, only while standing beside a campfire. */

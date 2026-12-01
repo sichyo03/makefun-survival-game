@@ -18,6 +18,8 @@ function stockInventory(state) {
   inventory.mushroom = 3;
   inventory.rawMeat = 2;
   inventory.cookedMeat = 3;
+  inventory.rawFish = 2;
+  inventory.cookedFish = 2;
   inventory.hasTorch = true;
   inventory.hasAxe = true;
   inventory.hasSpear = true;

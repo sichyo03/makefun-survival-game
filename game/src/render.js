@@ -3,7 +3,7 @@
 // night with light cut out around every flame. The camera follows the player and is
 // clamped to the world, so danger walks into view before it reaches you.
 import { LIGHT, VIEW, WORLD } from './config.js';
-import { NODE_BUSH, NODE_MUSHROOM, NODE_ROCK, NODE_TREE } from './world.js';
+import { NODE_BUSH, NODE_FISH, NODE_MUSHROOM, NODE_ROCK, NODE_TREE } from './world.js';
 import { darknessAt, skyTintAt } from './daynight.js';
 import { createRandom } from './random.js';
 
@@ -212,10 +212,71 @@ export function drawCloudShadows(ctx, camera, darkness, timeNow) {
   ctx.restore();
 }
 
+/**
+ * Living grass tufts over the meadow: seeded clumps of blades that sway in
+ * the wind and bend away as the player walks through them, so the ground
+ * itself feels alive instead of a flat painted backdrop. A few tufts carry
+ * a small flower head. Tufts inside the pond are skipped, so no grass grows
+ * in the water. Positions are seeded, so the same meadow always holds the
+ * same tufts; only their sway and the player's wake move with time.
+ */
+export function drawGrassTufts(ctx, state, camera, timeNow) {
+  const random = createRandom(31337);
+  const pond = state.pond;
+  const player = state.player;
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 1100; i += 1) {
+    const worldX = random() * WORLD.width;
+    const worldY = random() * WORLD.height;
+    const phase = random() * Math.PI * 2;
+    const tall = 16 + random() * 10;
+    const blades = 3 + Math.floor(random() * 3);
+    const flower = random();
+    const x = worldX - camera.x;
+    const y = worldY - camera.y;
+    if (x < -30 || y < -40 || x > VIEW.width + 30 || y > VIEW.height + 30) continue;
+    const pondDist = ((worldX - pond.x) ** 2) / (pond.rx ** 2) + ((worldY - pond.y) ** 2) / (pond.ry ** 2);
+    if (pondDist < 1.05) continue;
+    const sway = Math.sin(timeNow * 1.7 + phase) * 4 + Math.sin(timeNow * 0.4 + worldX * 0.002) * 3;
+    const dx = worldX - player.x;
+    const dy = worldY - player.y;
+    const dist = Math.hypot(dx, dy);
+    const bend = dist < 80 && dist > 0.01 ? (1 - dist / 80) * 12 : 0;
+    const bendX = bend ? (dx / dist) * bend : 0;
+    const bendY = bend ? (dy / dist) * bend * 0.35 : 0;
+    ctx.lineWidth = 2.2;
+    for (let b = 0; b < blades; b += 1) {
+      const spread = (b - (blades - 1) / 2) * 4;
+      const tipX = x + spread * 0.6 + sway + bendX;
+      const tipY = y - tall + Math.abs(spread) * 0.7 + bendY;
+      ctx.strokeStyle = b % 2 === 0 ? '#3f6b2a' : '#5d9040';
+      ctx.beginPath();
+      ctx.moveTo(x + spread, y);
+      ctx.quadraticCurveTo(x + spread * 0.5 + (sway + bendX) * 0.4, y - tall * 0.6, tipX, tipY);
+      ctx.stroke();
+    }
+    if (flower < 0.18) {
+      const fx = x + sway + bendX;
+      const fy = y - tall - 2 + bendY;
+      ctx.fillStyle = flower < 0.06 ? '#ffd23e' : flower < 0.12 ? '#f2f2f2' : '#e88bb0';
+      ctx.beginPath();
+      ctx.arc(fx, fy, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#7a5327';
+      ctx.beginPath();
+      ctx.arc(fx, fy, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
 /** Draw the visible slice of the world: ground, then everything sorted by depth. */
 export function drawWorld(ctx, state, ground, camera, timeNow) {
   ctx.drawImage(ground, camera.x, camera.y, VIEW.width, VIEW.height, 0, 0, VIEW.width, VIEW.height);
   drawCloudShadows(ctx, camera, darknessAt(state.clock.time), timeNow || 0);
+  drawGrassTufts(ctx, state, camera, timeNow || 0);
   const drawables = [];
   for (const node of state.nodes) drawables.push({ y: node.y, draw: () => drawNode(ctx, node, camera, timeNow) });
   for (const structure of state.structures) drawables.push({ y: structure.y, draw: () => drawStructure(ctx, structure, camera, timeNow) });
@@ -368,8 +429,41 @@ export function drawNode(ctx, node, camera, timeNow) {
       ctx.arc(mx + 3 * s, my - 14 * s, 1.4 * s, 0, Math.PI * 2);
       ctx.fill();
     }
+  } else if (node.kind === NODE_FISH) {
+    // A fish breaking the pond surface: ripple rings and a silver body with
+    // a forked tail, so the pond reads as a food source at thumbnail size.
+    const bob = Math.sin(timeNow * 2.2 + node.sway) * 2;
+    ctx.strokeStyle = 'rgba(220,240,250,0.75)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 16, 6, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 24, 9, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    if (node.fish > 0) {
+      ctx.fillStyle = '#9fc6d8';
+      ctx.beginPath();
+      ctx.ellipse(0, bob - 4, 13, 5.5, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#7fb0c9';
+      ctx.beginPath();
+      ctx.moveTo(-11, bob - 4);
+      ctx.lineTo(-19, bob - 10);
+      ctx.lineTo(-19, bob + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(7, bob - 6, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#2c3e4a';
+      ctx.beginPath();
+      ctx.arc(7.5, bob - 6, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
-  if (node.hp < node.maxHp && node.kind !== NODE_BUSH && node.kind !== NODE_MUSHROOM) {
+  if (node.hp < node.maxHp && node.kind !== NODE_BUSH && node.kind !== NODE_MUSHROOM && node.kind !== NODE_FISH) {
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.fillRect(-14, -34, 28, 4);
     ctx.fillStyle = '#ffd98a';
@@ -744,16 +838,34 @@ export function drawDarkness(ctx, state, camera, overlay, timeNow) {
   }
   ctx.drawImage(overlay, 0, 0);
   ctx.save();
+  // Warm firelight pool: a hot amber core fading through orange to nothing,
+  // flickering gently, so the light reads as fire on the grass instead of a
+  // pale green disc. The carried torch gets a smaller warm halo of its own.
+  const flicker = 0.92 + 0.08 * Math.sin((timeNow || 0) * 7.3) * Math.sin((timeNow || 0) * 3.1);
   for (const structure of state.structures) {
     if (structure.kind !== 'campfire') continue;
     const x = structure.x - camera.x;
     const y = structure.y - camera.y;
-    const gradient = ctx.createRadialGradient(x, y, 0, x, y, LIGHT.campfire);
-    gradient.addColorStop(0, 'rgba(255, 170, 60, 0.20)');
-    gradient.addColorStop(1, 'rgba(255, 170, 60, 0)');
+    const radius = LIGHT.campfire * flicker;
+    const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    gradient.addColorStop(0, 'rgba(255, 186, 84, 0.38)');
+    gradient.addColorStop(0.45, 'rgba(255, 150, 52, 0.20)');
+    gradient.addColorStop(1, 'rgba(255, 120, 40, 0)');
     ctx.fillStyle = gradient;
     ctx.beginPath();
-    ctx.arc(x, y, LIGHT.campfire, 0, Math.PI * 2);
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (player.inventory.hasTorch) {
+    const tx = player.x - camera.x;
+    const ty = player.y - camera.y;
+    const torchRadius = (LIGHT.player + LIGHT.torch) * 0.7;
+    const torchGradient = ctx.createRadialGradient(tx, ty, 0, tx, ty, torchRadius);
+    torchGradient.addColorStop(0, 'rgba(255, 176, 72, 0.22)');
+    torchGradient.addColorStop(1, 'rgba(255, 140, 48, 0)');
+    ctx.fillStyle = torchGradient;
+    ctx.beginPath();
+    ctx.arc(tx, ty, torchRadius, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();

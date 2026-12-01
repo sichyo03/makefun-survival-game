@@ -12,12 +12,13 @@ libraries, no network — open `game/index.html` in a desktop browser and play.
 ## How it plays
 
 - **Gather** with E or a click: chop trees for wood and fiber, mine rocks for
-  stone, pick berry bushes, hunt rabbits for meat.
+  stone, pick berry bushes and mushrooms, hunt rabbits for meat, and fish the
+  pond from its shore.
 - **Craft** with keys 4–8: a campfire (light, safety, cooking), a wooden wall
   (blocks wolves), a torch (carried light), a stone axe (gather faster) and a
   spear (fight back).
-- **Survive the rhythm**: hunger drains all day; eat berries (1) or cooked
-  meat (2), cooked at a fire (3). At night wolves hunt — campfire light holds
+- **Survive the rhythm**: hunger drains all day; eat berries (1), mushrooms
+  (9), cooked meat (2) or cooked fish (0), cooked at a fire (3). At night wolves hunt — campfire light holds
   them at its edge, but stray into the dark and they bite.
 - **Weather trades off**: rain makes berries regrow twice as fast, but hunger
   drains faster and your feet drag.

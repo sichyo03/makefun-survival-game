@@ -2,7 +2,7 @@
 // the heart of the loop — chop trees for wood, mine rocks for stone, pick bushes for
 // berries, hunt rabbits for meat — and everything gathered feeds the crafting recipes.
 import { PLAYER, RAIN, SCORE } from './config.js';
-import { NODE_BUSH, NODE_MUSHROOM, NODE_ROCK, NODE_TREE, addDustPuff, addParticles, addPopup, collideWithWorld, respawnNode } from './world.js';
+import { NODE_BUSH, NODE_FISH, NODE_MUSHROOM, NODE_ROCK, NODE_TREE, addDustPuff, addParticles, addPopup, collideWithWorld, respawnNode } from './world.js';
 import { randomChance, randomInt } from './random.js';
 
 /** Move the player with the input vector; rain drags at the feet. */
@@ -55,6 +55,7 @@ export function nearestTarget(state) {
   for (const node of state.nodes) {
     if (node.kind === NODE_BUSH && node.berries <= 0) continue;
     if (node.kind === NODE_MUSHROOM && node.caps <= 0) continue;
+    if (node.kind === NODE_FISH && node.fish <= 0) continue;
     const dist = Math.hypot(node.x - player.x, node.y - player.y);
     if (dist < bestDist) { bestDist = dist; best = { type: 'node', node }; }
   }
@@ -108,6 +109,15 @@ export function swingGather(state) {
     state.score += SCORE.perGather;
     addPopup(state, node.x, node.y - 24, '+1 Mushroom', '#ffb0a0');
     addParticles(state, node.x, node.y, 6, '#e8dcc3', 60);
+    return true;
+  }
+  if (node.kind === NODE_FISH) {
+    node.fish -= 1;
+    inventory.rawFish += 1;
+    state.gathered += 1;
+    state.score += SCORE.perGather;
+    addPopup(state, node.x, node.y - 24, '+1 Raw Fish', '#a8d8f0');
+    addParticles(state, node.x, node.y, 8, '#bfe3f5', 70);
     return true;
   }
   const damage = inventory.hasAxe ? PLAYER.axeDamage : PLAYER.handDamage;

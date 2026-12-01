@@ -14,12 +14,14 @@ export const NODE_TREE = 'tree';
 export const NODE_ROCK = 'rock';
 export const NODE_BUSH = 'bush';
 export const NODE_MUSHROOM = 'mushroom';
+export const NODE_FISH = 'fish';
 
 /** Hit points of a gather node before it gives up its yield. */
 export function nodeHealth(kind) {
   if (kind === NODE_TREE) return 12;
   if (kind === NODE_ROCK) return 14;
   if (kind === NODE_MUSHROOM) return 2;
+  if (kind === NODE_FISH) return 1;
   return 3;
 }
 
@@ -90,6 +92,7 @@ export function generateForest(state) {
         sway: randomRange(random, 0, Math.PI * 2),
         berries: kind === NODE_BUSH ? 3 : 0,
         caps: kind === NODE_MUSHROOM ? 2 : 0,
+        fish: kind === NODE_FISH ? 1 : 0,
         regrow: 0,
         shake: 0,
       });
@@ -100,6 +103,27 @@ export function generateForest(state) {
   scatter(NODE_ROCK, FOREST.rocks);
   scatter(NODE_BUSH, FOREST.bushes);
   scatter(NODE_MUSHROOM, FOREST.mushrooms);
+  // Fish spots live in the pond near its shore, where a gather swing from
+  // the bank can reach them; the pond is a food source, not just scenery.
+  const pond = state.pond;
+  for (let i = 0; i < FOREST.fish; i += 1) {
+    const angle = (i / FOREST.fish) * Math.PI * 2 + randomRange(random, -0.25, 0.25);
+    const inset = randomRange(random, 0.62, 0.8);
+    state.nodes.push({
+      kind: NODE_FISH,
+      x: pond.x + Math.cos(angle) * pond.rx * inset,
+      y: pond.y + Math.sin(angle) * pond.ry * inset,
+      hp: nodeHealth(NODE_FISH),
+      maxHp: nodeHealth(NODE_FISH),
+      size: randomRange(random, 0.9, 1.15),
+      sway: randomRange(random, 0, Math.PI * 2),
+      berries: 0,
+      caps: 0,
+      fish: 1,
+      regrow: 0,
+      shake: 0,
+    });
+  }
 }
 
 /** True when a point is inside the pond (nothing spawns or walks there). */
@@ -129,7 +153,7 @@ export function collideWithWorld(state, body, radius) {
     }
   }
   for (const node of state.nodes) {
-    if (node.kind === NODE_BUSH || node.kind === NODE_MUSHROOM) continue;
+    if (node.kind === NODE_BUSH || node.kind === NODE_MUSHROOM || node.kind === NODE_FISH) continue;
     const dx = body.x - node.x;
     const dy = body.y - node.y;
     const dist = Math.hypot(dx, dy);
@@ -215,6 +239,13 @@ export function updateWorld(state, dt) {
         node.caps += 1;
       }
     }
+    if (node.kind === NODE_FISH && node.fish < 1) {
+      node.regrow += dt;
+      if (node.regrow > 20) {
+        node.regrow = 0;
+        node.fish += 1;
+      }
+    }
   }
   for (const structure of state.structures) {
     if (structure.kind === 'campfire') {
@@ -245,6 +276,7 @@ export function respawnNode(state, node) {
   node.hp = node.maxHp;
   node.berries = node.kind === NODE_BUSH ? 3 : 0;
   node.caps = node.kind === NODE_MUSHROOM ? 2 : 0;
+  node.fish = node.kind === NODE_FISH ? 1 : 0;
   node.x = randomRange(state.random, 70, WORLD.width - 70);
   node.y = randomRange(state.random, 90, WORLD.height - 70);
   if (inPond(state, node.x, node.y)) node.y -= state.pond.ry + 40;

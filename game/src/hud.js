@@ -186,6 +186,44 @@ function iconMushroom(ctx, x, y) {
   ctx.arc(x + 3, y - 6, 1.2, 0, Math.PI * 2);
   ctx.fill();
 }
+function iconRawFish(ctx, x, y) {
+  ctx.fillStyle = '#9fc6d8';
+  ctx.beginPath();
+  ctx.ellipse(x, y, 9, 4.5, -0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#7fb0c9';
+  ctx.beginPath();
+  ctx.moveTo(x - 8, y);
+  ctx.lineTo(x - 13, y - 5);
+  ctx.lineTo(x - 13, y + 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#2c3e4a';
+  ctx.beginPath();
+  ctx.arc(x + 5, y - 1, 1.3, 0, Math.PI * 2);
+  ctx.fill();
+}
+function iconCookedFish(ctx, x, y) {
+  ctx.fillStyle = '#d8a86a';
+  ctx.beginPath();
+  ctx.ellipse(x, y, 9, 4.5, -0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#b9824a';
+  ctx.beginPath();
+  ctx.moveTo(x - 8, y);
+  ctx.lineTo(x - 13, y - 5);
+  ctx.lineTo(x - 13, y + 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(90,55,25,0.6)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(x - 2, y - 3);
+  ctx.lineTo(x - 1, y + 3);
+  ctx.moveTo(x + 2, y - 3);
+  ctx.lineTo(x + 3, y + 3);
+  ctx.stroke();
+}
 function iconTorch(ctx, x, y) {
   ctx.strokeStyle = '#6e4a26';
   ctx.lineWidth = 3;
@@ -235,6 +273,8 @@ export function drawInventory(ctx, state) {
     { icon: iconRawMeat, count: inventory.rawMeat, owned: false },
     { icon: iconCookedMeat, count: inventory.cookedMeat, owned: false },
     { icon: iconMushroom, count: inventory.mushroom, owned: false },
+    { icon: iconRawFish, count: inventory.rawFish, owned: false },
+    { icon: iconCookedFish, count: inventory.cookedFish, owned: false },
     { icon: iconTorch, count: inventory.hasTorch ? 1 : 0, owned: inventory.hasTorch },
     { icon: iconAxe, count: inventory.hasAxe ? 1 : 0, owned: inventory.hasAxe },
     { icon: iconSpear, count: inventory.hasSpear ? 1 : 0, owned: inventory.hasSpear },
@@ -247,7 +287,7 @@ export function drawInventory(ctx, state) {
   });
   ctx.fillStyle = 'rgba(243,229,195,0.9)';
   ctx.font = '12px Georgia, serif';
-  ctx.fillText('1 eat berry · 2 eat meat · 3 cook at fire · 9 eat mushroom', startX, startY - 14);
+  ctx.fillText('1 berry · 2 meat · 0 fish · 9 mushroom · 3 cook at fire', startX, startY - 14);
 }
 
 /** The crafting panel, bottom-right: each recipe with its key, cost and state. */
@@ -346,9 +386,9 @@ export function drawTitleScreen(ctx, state, best) {
   ctx.font = '15px Georgia, serif';
   const lines = [
     'WASD or arrows — move        E or click — gather and fight',
-    'Chop trees, mine rocks, pick berries and mushrooms, hunt rabbits.',
+    'Chop trees, mine rocks, pick berries and mushrooms, hunt rabbits, fish the pond.',
     'Craft [4] campfire [5] wall [6] torch [7] axe [8] spear.',
-    'Eat berries [1] and cooked meat [2]; cook raw meat at a fire [3].',
+    'Eat berries [1], cooked meat [2], mushrooms [9], cooked fish [0]; cook at a fire [3].',
     'Wolves hunt at night — firelight holds them back. Walls help.',
     'Rain: berries and mushrooms regrow fast, but hunger drains faster too.',
   ];
