@@ -1,0 +1,126 @@
+// The screenshot scenes behind ?shot=start|play|night|end. Each one builds a real
+// game state from the seed — a campfire really built, an inventory really gathered,
+// wolves really circling the light — then steps the simulation a few seconds so the
+// frame is alive (flames flicker, wolves move) yet identical on every load.
+import { STEP, WORLD } from './config.js';
+import { createWorld, updateWorld, addPopup } from './world.js';
+import { updateCreatures, createWolf, createRabbit } from './creatures.js';
+import { updateWeather } from './weather.js';
+import { SCREEN_OVER, SCREEN_PLAY, SCREEN_WIN } from './hud.js';
+
+/** Give the staged player a believable mid-game inventory. */
+function stockInventory(state) {
+  const inventory = state.player.inventory;
+  inventory.wood = 14;
+  inventory.stone = 8;
+  inventory.fiber = 5;
+  inventory.berry = 4;
+  inventory.rawMeat = 2;
+  inventory.cookedMeat = 3;
+  inventory.hasTorch = true;
+  inventory.hasAxe = true;
+  inventory.hasSpear = true;
+}
+
+/** Build a campfire and a short wall beside the player, as a settled camp looks. */
+function buildCamp(state) {
+  const player = state.player;
+  state.structures.push({ kind: 'campfire', x: player.x + 40, y: player.y + 30, hp: 999, flame: 2.5 });
+  state.structures.push({ kind: 'wall', x: player.x - 60, y: player.y + 44, hp: 60, flame: 0 });
+  state.structures.push({ kind: 'wall', x: player.x - 14, y: player.y + 52, hp: 60, flame: 0 });
+}
+
+/** Step the world without player input, so staged scenes breathe. */
+function settle(state, seconds) {
+  const steps = Math.floor(seconds / STEP);
+  for (let i = 0; i < steps; i += 1) {
+    updateWorld(state, STEP);
+    updateCreatures(state, STEP);
+    updateWeather(state.weather, state.random, STEP, 1280, 720);
+  }
+}
+
+/**
+ * Set up the named scene and return the state plus the screen to draw.
+ * start: a settled camp in late afternoon, a wolf watching from the trees.
+ * play: mid-swing at a tree with a rabbit bolting away.
+ * night: deep night, wolves circling the campfire light.
+ * end: the victory screen after five dawns.
+ */
+export function stageShot(name, random) {
+  const state = createWorld(random);
+  const player = state.player;
+  player.x = WORLD.width / 2;
+  player.y = WORLD.height / 2;
+  if (name === 'play') {
+    state.clock.time = 0.3;
+    state.clock.day = 2;
+    stockInventory(state);
+    const tree = state.nodes.find((n) => n.kind === 'tree');
+    if (tree) {
+      tree.x = player.x + 52;
+      tree.y = player.y - 6;
+      tree.hp = 6;
+      tree.shake = 0.8;
+    }
+    player.swing = 0.65;
+    player.facing = Math.atan2(52, 6);
+    const rabbit = createRabbit(random, state);
+    rabbit.x = player.x + 150;
+    rabbit.y = player.y + 60;
+    rabbit.dirX = 1;
+    rabbit.dirY = 0.4;
+    state.creatures.push(rabbit);
+    addPopup(state, player.x + 52, player.y - 40, '+2 Wood', '#ffd98a');
+    settle(state, 0.45);
+    return { state, screen: SCREEN_PLAY };
+  }
+  if (name === 'night') {
+    state.clock.time = 0.78;
+    state.clock.day = 3;
+    stockInventory(state);
+    buildCamp(state);
+    player.health = 82;
+    player.hunger = 58;
+    for (let i = 0; i < 3; i += 1) {
+      const wolf = createWolf(random, state);
+      const angle = -0.7 + i * 0.75;
+      wolf.x = player.x + Math.cos(angle) * 230;
+      wolf.y = player.y + Math.sin(angle) * 170;
+      state.creatures.push(wolf);
+    }
+    settle(state, 2.5);
+    return { state, screen: SCREEN_PLAY };
+  }
+  if (name === 'end') {
+    state.clock.day = 5;
+    state.clock.time = 0.1;
+    state.won = true;
+    state.gathered = 148;
+    state.wolvesSlain = 6;
+    state.score = 5 * 100 + 148 + 6 * 40 + 50;
+    stockInventory(state);
+    buildCamp(state);
+    settle(state, 1);
+    return { state, screen: SCREEN_WIN };
+  }
+  // start: the cover — a settled camp, full HUD, a threat at the tree line.
+  state.clock.time = 0.46;
+  state.clock.day = 2;
+  stockInventory(state);
+  buildCamp(state);
+  player.health = 92;
+  player.hunger = 74;
+  const wolf = createWolf(random, state);
+  wolf.x = player.x + 330;
+  wolf.y = player.y - 120;
+  state.creatures.push(wolf);
+  const rabbit = createRabbit(random, state);
+  rabbit.x = player.x - 180;
+  rabbit.y = player.y + 90;
+  state.creatures.push(rabbit);
+  settle(state, 1.5);
+  return { state, screen: SCREEN_PLAY };
+}
+
+export { SCREEN_OVER };

@@ -1,0 +1,72 @@
+// Every tunable number of Emberwild in one place: sizes, speeds, the length of a day,
+// how fast hunger drains, and what each creature can do. Change a number here and the
+// whole game follows; nothing else hard-codes a balance value.
+
+/** The canvas the game is drawn on; CSS stretches it to the window. */
+export const VIEW = { width: 1280, height: 720 };
+
+/** The world is bigger than the screen; the camera follows the player across it. */
+export const WORLD = { width: 2600, height: 1800 };
+
+/** Fixed simulation step, in seconds. */
+export const STEP = 1 / 60;
+
+/** One full day-night cycle, in seconds of play. */
+export const DAY_LENGTH = 200;
+
+/** Fractions of the cycle: dawn, day, dusk, night. */
+export const PHASES = { dawnEnd: 0.06, dayEnd: 0.52, duskEnd: 0.64 };
+
+/** Survive this many dawns to win. */
+export const DAYS_TO_SURVIVE = 5;
+
+export const PLAYER = {
+  radius: 14,
+  speed: 195,
+  maxHealth: 100,
+  maxHunger: 100,
+  hungerPerSecond: 0.55,
+  starveHealthPerSecond: 2.2,
+  regenHealthPerSecond: 0.9,
+  regenHungerAbove: 65,
+  gatherRange: 62,
+  gatherCooldown: 0.32,
+  handDamage: 3,
+  axeDamage: 7,
+  spearDamage: 13,
+  handCombatDamage: 4,
+};
+
+export const WOLF = {
+  radius: 15,
+  speed: 128,
+  health: 30,
+  biteDamage: 9,
+  biteCooldown: 0.9,
+  sightRange: 900,
+};
+
+export const RABBIT = {
+  radius: 10,
+  speed: 150,
+  health: 6,
+  wanderRange: 140,
+};
+
+/** How many trees, rocks, bushes and rabbits a fresh forest holds. */
+export const FOREST = { trees: 110, rocks: 46, bushes: 34, rabbits: 9 };
+
+/** Light radii, in pixels: the campfire's safe circle, a carried torch, the player's own glow. */
+export const LIGHT = { campfire: 190, torch: 130, player: 60 };
+
+/** Rain: hunger drains faster and feet drag, but berry bushes regrow twice as fast. */
+export const RAIN = { hungerMultiplier: 1.35, speedMultiplier: 0.84, regrowMultiplier: 2 };
+
+/** Food values: hunger restored, and health restored, per bite. */
+export const FOOD = {
+  berry: { hunger: 16, health: 0 },
+  cookedMeat: { hunger: 48, health: 6 },
+};
+
+/** Score for the end screens. */
+export const SCORE = { perDay: 100, perGather: 1, perWolf: 40, perCraft: 10 };
