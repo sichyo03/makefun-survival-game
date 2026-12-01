@@ -343,6 +343,13 @@ export function drawMinimap(ctx, state) {
     ctx.arc(x + 5 + creature.x * sx, y + 5 + creature.y * sy, 3, 0, Math.PI * 2);
     ctx.fill();
   }
+  ctx.fillStyle = '#ff2e1f';
+  for (const creature of state.creatures) {
+    if (creature.kind !== 'alpha') continue;
+    ctx.beginPath();
+    ctx.arc(x + 5 + creature.x * sx, y + 5 + creature.y * sy, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
   ctx.arc(x + 5 + state.player.x * sx, y + 5 + state.player.y * sy, 3.4, 0, Math.PI * 2);
@@ -389,7 +396,7 @@ export function drawTitleScreen(ctx, state, best) {
     'Chop trees, mine rocks, pick berries and mushrooms, hunt rabbits, fish the pond.',
     'Craft [4] campfire [5] wall [6] torch [7] axe [8] spear.',
     'Eat berries [1], cooked meat [2], mushrooms [9], cooked fish [0]; cook at a fire [3].',
-    'Wolves hunt at night — firelight holds them back. Walls help.',
+    'Wolves hunt at night — firelight holds them back. The fifth night brings the Alpha.',
     'Rain: berries and mushrooms regrow fast, but hunger drains faster too.',
   ];
   lines.forEach((line, index) => ctx.fillText(line, cx, 296 + index * 26));

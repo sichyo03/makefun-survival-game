@@ -150,17 +150,20 @@ export function swingGather(state) {
   return true;
 }
 
-/** A creature dies: rabbits and wolves both yield raw meat; wolves also score. */
+/** A creature dies: prey and wolves yield raw meat; wolves score, and the Alpha scores most. */
 export function killCreature(state, creature) {
   const inventory = state.player.inventory;
-  const meat = creature.kind === 'wolf' ? 2 : 1;
+  const meat = creature.kind === 'alpha' ? 3 : creature.kind === 'wolf' ? 2 : 1;
   inventory.rawMeat += meat;
   state.gathered += meat;
   addPopup(state, creature.x, creature.y - 26, `+${meat} Raw Meat`, '#ffb0a0');
   addParticles(state, creature.x, creature.y, 14, '#e8e3d5', 100);
-  if (creature.kind === 'wolf') {
+  if (creature.kind === 'wolf' || creature.kind === 'alpha') {
     state.wolvesSlain += 1;
-    state.score += SCORE.perWolf;
+    state.score += creature.kind === 'alpha' ? SCORE.perAlpha : SCORE.perWolf;
+    if (creature.kind === 'alpha') {
+      addPopup(state, creature.x, creature.y - 48, 'Alpha slain!', '#ff5a3c');
+    }
   }
   state.creatures = state.creatures.filter((c) => c !== creature);
 }

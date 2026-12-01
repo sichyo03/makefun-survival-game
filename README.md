@@ -19,7 +19,9 @@ libraries, no network — open `game/index.html` in a desktop browser and play.
   spear (fight back).
 - **Survive the rhythm**: hunger drains all day; eat berries (1), mushrooms
   (9), cooked meat (2) or cooked fish (0), cooked at a fire (3). At night wolves hunt — campfire light holds
-  them at its edge, but stray into the dark and they bite.
+  them at its edge, but stray into the dark and they bite. Each night brings
+  more wolves, and on the fifth night the Alpha comes: a huge wolf the fire
+  alone won't hold — walls and a spear answer it.
 - **Weather trades off**: rain makes berries regrow twice as fast, but hunger
   drains faster and your feet drag.
 - Live through five dawns to win; die and the wilds keep your score.

@@ -46,6 +46,16 @@ export const WOLF = {
   sightRange: 900,
 };
 
+/** The Alpha: a huge wolf that hunts on the final night and is not held by firelight. */
+export const ALPHA = {
+  radius: 20,
+  speed: 142,
+  health: 75,
+  biteDamage: 14,
+  biteCooldown: 1.0,
+  sightRange: 1100,
+};
+
 export const RABBIT = {
   radius: 10,
   speed: 150,
@@ -71,4 +81,4 @@ export const FOOD = {
 };
 
 /** Score for the end screens. */
-export const SCORE = { perDay: 100, perGather: 1, perWolf: 40, perCraft: 10 };
+export const SCORE = { perDay: 100, perGather: 1, perWolf: 40, perAlpha: 150, perCraft: 10 };

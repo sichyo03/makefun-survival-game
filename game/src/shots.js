@@ -4,7 +4,7 @@
 // frame is alive (flames flicker, wolves move) yet identical on every load.
 import { STEP, WORLD } from './config.js';
 import { NODE_MUSHROOM, createWorld, updateWorld, addDustPuff, addEmber, addParticles, addPopup } from './world.js';
-import { updateCreatures, createWolf, createRabbit } from './creatures.js';
+import { updateCreatures, createWolf, createAlphaWolf, createRabbit } from './creatures.js';
 import { updateWeather } from './weather.js';
 import { SCREEN_OVER, SCREEN_PLAY, SCREEN_WIN } from './hud.js';
 
@@ -89,19 +89,24 @@ export function stageShot(name, random) {
     return { state, screen: SCREEN_PLAY };
   }
   if (name === 'night') {
+    // The final night: wolves at the light's edge and the Alpha pressing closer.
     state.clock.time = 0.78;
-    state.clock.day = 3;
+    state.clock.day = 5;
     stockInventory(state);
     buildCamp(state);
     player.health = 82;
     player.hunger = 58;
-    for (let i = 0; i < 3; i += 1) {
+    for (let i = 0; i < 2; i += 1) {
       const wolf = createWolf(random, state);
       const angle = -0.7 + i * 0.75;
       wolf.x = player.x + Math.cos(angle) * 200;
       wolf.y = player.y + Math.sin(angle) * 150;
       state.creatures.push(wolf);
     }
+    const alpha = createAlphaWolf(random, state);
+    alpha.x = player.x + Math.cos(0.85) * 175;
+    alpha.y = player.y + Math.sin(0.85) * 175;
+    state.creatures.push(alpha);
     settle(state, 1.4);
     for (let i = 0; i < 10; i += 1) {
       addEmber(state, player.x + 40 + (random() - 0.5) * 10, player.y + 22 - i * 6);

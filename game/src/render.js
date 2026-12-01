@@ -647,26 +647,38 @@ export function drawCreature(ctx, creature, camera, timeNow) {
     ctx.arc(-11, -1, 3.4, 0, Math.PI * 2);
     ctx.fill();
   } else {
-    ctx.scale(1.5, 1.5);
-    ctx.fillStyle = flash ? '#c96a5e' : '#6e747e';
+    // A wolf — or the Alpha: bigger, charcoal-dark with a pale mane stripe and
+    // red eyes, so the final night's boss reads apart from the pack at a glance.
+    const alpha = creature.kind === 'alpha';
+    ctx.scale(alpha ? 2.05 : 1.5, alpha ? 2.05 : 1.5);
+    const coat = alpha ? '#3c4048' : '#6e747e';
+    const belly = alpha ? '#5a6068' : '#9aa1ab';
+    const dark = alpha ? '#26292f' : '#565c66';
+    ctx.fillStyle = flash ? '#c96a5e' : coat;
     ctx.beginPath();
     ctx.ellipse(0, -2, 17, 10, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = flash ? '#d98a7e' : '#9aa1ab';
+    ctx.fillStyle = flash ? '#d98a7e' : belly;
     ctx.beginPath();
     ctx.ellipse(1, 1, 12, 6, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = flash ? '#c96a5e' : '#6e747e';
+    if (alpha) {
+      ctx.fillStyle = flash ? '#e8b0a4' : '#c8cdd4';
+      ctx.beginPath();
+      ctx.ellipse(-1, -8, 13, 3.4, -0.12, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = flash ? '#c96a5e' : coat;
     ctx.beginPath();
     ctx.arc(15, -7, 7.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#565c66';
+    ctx.strokeStyle = dark;
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(-16, -4);
     ctx.quadraticCurveTo(-23, -8, -21, -14);
     ctx.stroke();
-    ctx.fillStyle = flash ? '#c96a5e' : '#565c66';
+    ctx.fillStyle = flash ? '#c96a5e' : dark;
     ctx.beginPath();
     ctx.moveTo(10, -13);
     ctx.lineTo(13, -19);
@@ -680,18 +692,18 @@ export function drawCreature(ctx, creature, camera, timeNow) {
     ctx.closePath();
     ctx.fill();
     ctx.fillRect(-14, -14, 4, 10);
-    ctx.fillStyle = 'rgba(255, 210, 62, 0.35)';
+    ctx.fillStyle = alpha ? 'rgba(255, 90, 60, 0.4)' : 'rgba(255, 210, 62, 0.35)';
     ctx.beginPath();
     ctx.arc(18, -8, 5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#ffd23e';
+    ctx.fillStyle = alpha ? '#ff5a3c' : '#ffd23e';
     ctx.beginPath();
     ctx.arc(18, -8, 2.6, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#2b2b2b';
     ctx.fillRect(21, -5, 4, 3);
     const legSwing = Math.sin(timeNow * 10 + creature.x) * 3;
-    ctx.strokeStyle = '#565c66';
+    ctx.strokeStyle = dark;
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(-10, 6);
@@ -704,7 +716,7 @@ export function drawCreature(ctx, creature, camera, timeNow) {
   if (creature.hp < creature.maxHp) {
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.fillRect(x - 13, y - 26, 26, 4);
-    ctx.fillStyle = creature.kind === 'wolf' ? '#e86a5e' : '#ffd98a';
+    ctx.fillStyle = creature.kind === 'alpha' ? '#ff5a3c' : creature.kind === 'wolf' ? '#e86a5e' : '#ffd98a';
     ctx.fillRect(x - 13, y - 26, 26 * Math.max(0, creature.hp / creature.maxHp), 4);
   }
 }
@@ -876,29 +888,31 @@ export function drawDarkness(ctx, state, camera, overlay, timeNow) {
 /**
  * Wolf eyes shine through the dark: a small amber glow at each wolf's head, drawn
  * after the darkness overlay so the threat stays readable even outside the light.
+ * The Alpha's eyes burn red and wider apart — you know the boss before you see it.
  */
 export function drawWolfEyeGlow(ctx, state, camera, darkness) {
   if (darkness <= 0.25) return;
   ctx.save();
   for (const creature of state.creatures) {
-    if (creature.kind !== 'wolf') continue;
+    if (creature.kind !== 'wolf' && creature.kind !== 'alpha') continue;
+    const alpha = creature.kind === 'alpha';
     const facing = creature.facing || 1;
-    const eyeX = creature.x - camera.x + 27 * facing;
-    const eyeY = creature.y - camera.y - 12;
+    const eyeX = creature.x - camera.x + (alpha ? 37 : 27) * facing;
+    const eyeY = creature.y - camera.y - (alpha ? 16 : 12);
     if (eyeX < -40 || eyeY < -40 || eyeX > VIEW.width + 40 || eyeY > VIEW.height + 40) continue;
-    const halo = ctx.createRadialGradient(eyeX, eyeY, 0, eyeX, eyeY, 13);
-    halo.addColorStop(0, 'rgba(255, 210, 62, 0.55)');
-    halo.addColorStop(1, 'rgba(255, 210, 62, 0)');
+    const halo = ctx.createRadialGradient(eyeX, eyeY, 0, eyeX, eyeY, alpha ? 17 : 13);
+    halo.addColorStop(0, alpha ? 'rgba(255, 90, 60, 0.6)' : 'rgba(255, 210, 62, 0.55)');
+    halo.addColorStop(1, alpha ? 'rgba(255, 90, 60, 0)' : 'rgba(255, 210, 62, 0)');
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(eyeX, eyeY, 13, 0, Math.PI * 2);
+    ctx.arc(eyeX, eyeY, alpha ? 17 : 13, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#ffe27a';
+    ctx.fillStyle = alpha ? '#ff7a5c' : '#ffe27a';
     ctx.beginPath();
-    ctx.arc(eyeX, eyeY, 3.4, 0, Math.PI * 2);
+    ctx.arc(eyeX, eyeY, alpha ? 4.2 : 3.4, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(eyeX - 7 * facing, eyeY + 1, 2.4, 0, Math.PI * 2);
+    ctx.arc(eyeX - (alpha ? 10 : 7) * facing, eyeY + 1, alpha ? 3 : 2.4, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();

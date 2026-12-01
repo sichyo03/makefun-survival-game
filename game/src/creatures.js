@@ -1,8 +1,9 @@
 // Creatures: rabbits by day (gentle prey that hops away from you) and wolves by night
 // (the threat). Wolves hunt the player, but campfire light holds them at its edge —
 // they circle, slow and wary, and only lunge when you stray from the fire. That one
-// rule is what the whole day of gathering is for.
-import { LIGHT, RABBIT, WOLF, WORLD } from './config.js';
+// rule is what the whole day of gathering is for. On the final night the Alpha comes:
+// a huge wolf the fire alone will not hold, answered by walls and a spear.
+import { ALPHA, DAYS_TO_SURVIVE, LIGHT, RABBIT, WOLF, WORLD } from './config.js';
 import { collideWithWorld, inPond } from './world.js';
 import { hurtPlayer } from './player.js';
 import { randomRange } from './random.js';
@@ -37,9 +38,28 @@ export function createWolf(random, state) {
   };
 }
 
+/** The Alpha at the dark edge of the world, closer than a wolf dares to start. */
+export function createAlphaWolf(random, state) {
+  const player = state.player;
+  const angle = random() * Math.PI * 2;
+  const dist = randomRange(random, 480, 640);
+  const x = Math.max(40, Math.min(WORLD.width - 40, player.x + Math.cos(angle) * dist));
+  const y = Math.max(40, Math.min(WORLD.height - 40, player.y + Math.sin(angle) * dist));
+  return {
+    kind: 'alpha', x, y, hp: ALPHA.health, maxHp: ALPHA.health,
+    biteTimer: 0, lungeTimer: 0, hurtFlash: 0, knockX: 0, knockY: 0, facing: 1,
+    circleDir: random() < 0.5 ? -1 : 1,
+  };
+}
+
 /** How many wolves tonight brings: more as the days pass. */
 export function wolvesForNight(day) {
   return 1 + day;
+}
+
+/** The Alpha hunts on the final night only: the last test of everything you built. */
+export function alphaForNight(day) {
+  return day >= DAYS_TO_SURVIVE;
 }
 
 /** The nearest campfire's light radius around a point, or 0 in the open dark. */
@@ -68,7 +88,8 @@ export function updateCreatures(state, dt) {
     }
     if (creature.kind === 'rabbit') updateRabbit(state, creature, dt);
     else updateWolf(state, creature, dt);
-    const radius = creature.kind === 'wolf' ? WOLF.radius : RABBIT.radius;
+    const radius = creature.kind === 'alpha' ? ALPHA.radius
+      : creature.kind === 'wolf' ? WOLF.radius : RABBIT.radius;
     collideWithWorld(state, creature, radius);
   }
   void player;
@@ -101,42 +122,48 @@ export function updateRabbit(state, rabbit, dt) {
 /**
  * A wolf hunts the player. Inside campfire light it slows to a wary circle at the
  * fire's edge; in the open dark it closes fast and bites. Walls block it like anyone.
+ * The Alpha is bolder: it circles deep inside the light's edge and bites even a
+ * player standing by the fire, so on the final night walls and a spear — not the
+ * fire alone — are what keep you alive.
  */
 export function updateWolf(state, wolf, dt) {
   const player = state.player;
+  const alpha = wolf.kind === 'alpha';
+  const stats = alpha ? ALPHA : WOLF;
   if (wolf.biteTimer > 0) wolf.biteTimer -= dt;
   const dx = player.x - wolf.x;
   const dy = player.y - wolf.y;
   const dist = Math.max(1, Math.hypot(dx, dy));
   const inLight = lightAtPoint(state, wolf.x, wolf.y) > 0.15;
   const playerInLight = lightAtPoint(state, player.x, player.y) > 0.15;
-  let speed = WOLF.speed;
+  let speed = stats.speed;
   let moveX = dx / dist;
   let moveY = dy / dist;
   if (playerInLight && dist < LIGHT.campfire + 60) {
-    // Circle the fire's edge instead of charging into the light.
-    speed = WOLF.speed * 0.45;
+    // Circle the fire's edge instead of charging into the light. The Alpha
+    // presses much closer before the light turns it back.
+    speed = stats.speed * (alpha ? 0.55 : 0.45);
     const tangent = wolf.circleDir;
     moveX = (-dy / dist) * tangent;
     moveY = (dx / dist) * tangent;
-    if (dist < LIGHT.campfire - 30) {
+    if (dist < LIGHT.campfire - (alpha ? 95 : 30)) {
       moveX = -dx / dist;
       moveY = -dy / dist;
     }
   } else if (inLight) {
-    speed = WOLF.speed * 0.6;
+    speed = stats.speed * 0.6;
   }
   if (state.weather.raining) speed *= 0.92;
   wolf.x += moveX * speed * dt;
   wolf.y += moveY * speed * dt;
   if (moveX !== 0) wolf.facing = moveX > 0 ? 1 : -1;
-  if (dist < WOLF.radius + 16 && wolf.biteTimer <= 0 && !playerInLight) {
-    wolf.biteTimer = WOLF.biteCooldown;
-    hurtPlayer(state, WOLF.biteDamage, wolf.x, wolf.y);
+  if (dist < stats.radius + 16 && wolf.biteTimer <= 0 && (alpha || !playerInLight)) {
+    wolf.biteTimer = stats.biteCooldown;
+    hurtPlayer(state, stats.biteDamage, wolf.x, wolf.y);
   }
 }
 
-/** At dawn the wolves slip away into the trees. */
+/** At dawn the wolves — and the Alpha — slip away into the trees. */
 export function dismissWolves(state) {
-  state.creatures = state.creatures.filter((c) => c.kind !== 'wolf');
+  state.creatures = state.creatures.filter((c) => c.kind !== 'wolf' && c.kind !== 'alpha');
 }

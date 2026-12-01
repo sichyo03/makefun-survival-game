@@ -8,7 +8,7 @@ import { DAYS_TO_SURVIVE, SCORE, STEP, VIEW } from './config.js';
 import { createRandom } from './random.js';
 import { createWorld, updateWorld, addPopup } from './world.js';
 import { movePlayer, updateVitals, swingGather } from './player.js';
-import { updateCreatures, createWolf, wolvesForNight, dismissWolves } from './creatures.js';
+import { updateCreatures, createWolf, createAlphaWolf, wolvesForNight, alphaForNight, dismissWolves } from './creatures.js';
 import { advanceClock, isNight } from './daynight.js';
 import { updateWeather, drawRain } from './weather.js';
 import {
@@ -174,8 +174,14 @@ function runGame() {
       state.clock.nightSpawned = true;
       const count = wolvesForNight(state.clock.day);
       for (let i = 0; i < count; i += 1) state.creatures.push(createWolf(state.random, state));
-      addPopup(state, state.player.x, state.player.y - 60, 'Night falls — wolves!', '#ff8a7a');
-      announce('Night falls. Wolves are hunting.');
+      if (alphaForNight(state.clock.day)) {
+        state.creatures.push(createAlphaWolf(state.random, state));
+        addPopup(state, state.player.x, state.player.y - 60, 'The Alpha hunts tonight!', '#ff5a3c');
+        announce('The final night. The Alpha is hunting — the fire alone will not hold it.');
+      } else {
+        addPopup(state, state.player.x, state.player.y - 60, 'Night falls — wolves!', '#ff8a7a');
+        announce('Night falls. Wolves are hunting.');
+      }
     }
     if (clockEvent === 'dawn') {
       dismissWolves(state);
@@ -191,6 +197,7 @@ function runGame() {
       state.clock.nightSpawned = true;
       const count = wolvesForNight(state.clock.day);
       for (let i = 0; i < count; i += 1) state.creatures.push(createWolf(state.random, state));
+      if (alphaForNight(state.clock.day)) state.creatures.push(createAlphaWolf(state.random, state));
     }
     updateWorld(state, STEP);
     updateCreatures(state, STEP);
