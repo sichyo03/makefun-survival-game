@@ -339,26 +339,26 @@ export function drawCreature(ctx, creature, camera, timeNow) {
     ctx.arc(-11, -1, 3.4, 0, Math.PI * 2);
     ctx.fill();
   } else {
-    ctx.scale(1.18, 1.18);
-    ctx.fillStyle = flash ? '#c96a5e' : '#5c6068';
+    ctx.scale(1.5, 1.5);
+    ctx.fillStyle = flash ? '#c96a5e' : '#6e747e';
     ctx.beginPath();
     ctx.ellipse(0, -2, 17, 10, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = flash ? '#d98a7e' : '#7d828c';
+    ctx.fillStyle = flash ? '#d98a7e' : '#9aa1ab';
     ctx.beginPath();
     ctx.ellipse(1, 1, 12, 6, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = flash ? '#c96a5e' : '#5c6068';
+    ctx.fillStyle = flash ? '#c96a5e' : '#6e747e';
     ctx.beginPath();
     ctx.arc(15, -7, 7.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#4a4e56';
+    ctx.strokeStyle = '#565c66';
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(-16, -4);
     ctx.quadraticCurveTo(-23, -8, -21, -14);
     ctx.stroke();
-    ctx.fillStyle = flash ? '#c96a5e' : '#4a4e56';
+    ctx.fillStyle = flash ? '#c96a5e' : '#565c66';
     ctx.beginPath();
     ctx.moveTo(10, -13);
     ctx.lineTo(13, -19);
@@ -372,14 +372,18 @@ export function drawCreature(ctx, creature, camera, timeNow) {
     ctx.closePath();
     ctx.fill();
     ctx.fillRect(-14, -14, 4, 10);
+    ctx.fillStyle = 'rgba(255, 210, 62, 0.35)';
+    ctx.beginPath();
+    ctx.arc(18, -8, 5, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = '#ffd23e';
     ctx.beginPath();
-    ctx.arc(18, -8, 1.7, 0, Math.PI * 2);
+    ctx.arc(18, -8, 2.6, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#2b2b2b';
     ctx.fillRect(21, -5, 4, 3);
     const legSwing = Math.sin(timeNow * 10 + creature.x) * 3;
-    ctx.strokeStyle = '#4a4e56';
+    ctx.strokeStyle = '#565c66';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(-10, 6);
@@ -467,6 +471,38 @@ export function drawDarkness(ctx, state, camera, overlay) {
     ctx.fillStyle = gradient;
     ctx.beginPath();
     ctx.arc(x, y, LIGHT.campfire, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  drawWolfEyeGlow(ctx, state, camera, darkness);
+}
+
+/**
+ * Wolf eyes shine through the dark: a small amber glow at each wolf's head, drawn
+ * after the darkness overlay so the threat stays readable even outside the light.
+ */
+export function drawWolfEyeGlow(ctx, state, camera, darkness) {
+  if (darkness <= 0.25) return;
+  ctx.save();
+  for (const creature of state.creatures) {
+    if (creature.kind !== 'wolf') continue;
+    const facing = creature.facing || 1;
+    const eyeX = creature.x - camera.x + 27 * facing;
+    const eyeY = creature.y - camera.y - 12;
+    if (eyeX < -40 || eyeY < -40 || eyeX > VIEW.width + 40 || eyeY > VIEW.height + 40) continue;
+    const halo = ctx.createRadialGradient(eyeX, eyeY, 0, eyeX, eyeY, 13);
+    halo.addColorStop(0, 'rgba(255, 210, 62, 0.55)');
+    halo.addColorStop(1, 'rgba(255, 210, 62, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(eyeX, eyeY, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffe27a';
+    ctx.beginPath();
+    ctx.arc(eyeX, eyeY, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(eyeX - 7 * facing, eyeY + 1, 2.4, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();

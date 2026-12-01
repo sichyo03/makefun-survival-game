@@ -43,7 +43,7 @@ function settle(state, seconds) {
 /**
  * Set up the named scene and return the state plus the screen to draw.
  * start: a settled camp in late afternoon, a wolf watching from the trees.
- * play: mid-swing at a tree with a rabbit bolting away.
+ * play: gathering at dusk in the rain — the weather trade-off on screen.
  * night: deep night, wolves circling the campfire light.
  * end: the victory screen after five dawns.
  */
@@ -53,8 +53,10 @@ export function stageShot(name, random) {
   player.x = WORLD.width / 2;
   player.y = WORLD.height / 2;
   if (name === 'play') {
-    state.clock.time = 0.3;
+    state.clock.time = 0.56;
     state.clock.day = 2;
+    state.weather.raining = true;
+    state.weather.untilChange = 30;
     stockInventory(state);
     const tree = state.nodes.find((n) => n.kind === 'tree');
     if (tree) {
@@ -71,8 +73,8 @@ export function stageShot(name, random) {
     rabbit.dirX = 1;
     rabbit.dirY = 0.4;
     state.creatures.push(rabbit);
+    settle(state, 1.15);
     addPopup(state, player.x + 52, player.y - 40, '+2 Wood', '#ffd98a');
-    settle(state, 0.45);
     return { state, screen: SCREEN_PLAY };
   }
   if (name === 'night') {
@@ -85,11 +87,11 @@ export function stageShot(name, random) {
     for (let i = 0; i < 3; i += 1) {
       const wolf = createWolf(random, state);
       const angle = -0.7 + i * 0.75;
-      wolf.x = player.x + Math.cos(angle) * 230;
-      wolf.y = player.y + Math.sin(angle) * 170;
+      wolf.x = player.x + Math.cos(angle) * 200;
+      wolf.y = player.y + Math.sin(angle) * 150;
       state.creatures.push(wolf);
     }
-    settle(state, 2.5);
+    settle(state, 1.4);
     return { state, screen: SCREEN_PLAY };
   }
   if (name === 'end') {
@@ -112,9 +114,13 @@ export function stageShot(name, random) {
   player.health = 92;
   player.hunger = 74;
   const wolf = createWolf(random, state);
-  wolf.x = player.x + 330;
-  wolf.y = player.y - 120;
+  wolf.x = player.x + 235;
+  wolf.y = player.y - 85;
   state.creatures.push(wolf);
+  const secondWolf = createWolf(random, state);
+  secondWolf.x = player.x + 290;
+  secondWolf.y = player.y + 165;
+  state.creatures.push(secondWolf);
   const rabbit = createRabbit(random, state);
   rabbit.x = player.x - 180;
   rabbit.y = player.y + 90;
